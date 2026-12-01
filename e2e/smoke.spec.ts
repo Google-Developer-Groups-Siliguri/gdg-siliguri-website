@@ -25,7 +25,7 @@ function expectedJsonLdType(route: string): string | null {
   if (route === '/') {
     return 'Organization';
   }
-  return /^\/devfest(\/\d{4})?$/.test(route) ? 'Event' : null;
+  return /^\/events\/[a-z0-9-]+$/.test(route) ? 'Event' : null;
 }
 
 test.beforeEach(async ({ context }) => {
@@ -72,8 +72,9 @@ test('the sitemap lists canonical pages only', async ({ request }) => {
   const response = await request.get('/sitemap.xml');
   expect(response.status()).toBe(200);
   const body = await response.text();
-  expect(body).toContain('/devfest</loc>');
-  expect(body).not.toContain('/devfest/schedule');
+  expect(body).toMatch(/\/events\/devfest-\d{4}<\/loc>/);
+  expect(body).toContain('/events</loc>');
+  expect(body).not.toMatch(/<loc>[^<]*\.com\/devfest/);
   expect(body).not.toContain('/preview');
 });
 

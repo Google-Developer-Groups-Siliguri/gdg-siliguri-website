@@ -1,14 +1,14 @@
 import type {
-  CommunityEventDoc,
-  EditionBundle,
-  EditionInfo,
+  EventBundle,
+  EventCardDoc,
+  EventDoc,
+  EventsBundle,
   FaqDoc,
-  FullEdition,
-  HomeBundle,
   ModuleDoc,
+  NavEntryDoc,
   PartnerDoc,
-  PastEditionDoc,
   SessionDoc,
+  SiteBundle,
   SiteInfo,
   SiteLinks,
   SpeakerDoc,
@@ -17,8 +17,9 @@ import type {
   TestimonialDoc,
   TrackDoc,
 } from '../services/bundle-types';
-import { calendarLink, toDevfestEdition } from './devfest-edition';
+import { calendarLink, toEventInfo } from './event-info';
 import { isEventMode } from './event-mode';
+import { eventPath, eventTypeLabel, isFlagship } from './event-types';
 import { toImage } from './image';
 import {
   ModuleSources,
@@ -30,10 +31,10 @@ import {
 } from './modules';
 import {
   AppLinks,
-  DevfestEdition,
-  DevfestView,
-  EditionSections,
+  EventInfo,
+  EventPageView,
   EventRow,
+  EventSections,
   EventsView,
   FaqView,
   HomeView,
@@ -124,12 +125,18 @@ const ALL_SITE_SECTIONS: SiteSections = {
   faqs: true,
   blogs: true,
   showcase: false,
-  pastEditions: true,
+  pastEvents: true,
 };
 
 export function splitName(name: string): { first: string; last: string } {
   const [first = '', ...rest] = name.trim().split(/\s+/);
   return { first, last: rest.join(' ') };
+}
+
+export function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const picked = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  return picked.map((word) => word[0].toUpperCase()).join('');
 }
 
 export function hostOf(url: string): string {
@@ -155,8 +162,8 @@ export function splitEventRows(
   now: number
 ): { upcoming: EventRow[]; earlier: EventRow[] } {
   return {
-    upcoming: rows.filter((e) => e.at >= now).sort((a, b) => a.at - b.at),
-    earlier: rows.filter((e) => e.at < now).sort((a, b) => b.at - a.at),
+    upcoming: rows.filter((e) => e.at >= now).sort((a, b) => a.startsAt - b.startsAt),
+    earlier: rows.filter((e) => e.at < now).sort((a, b) => b.startsAt - a.startsAt),
   };
 }
 
@@ -173,12 +180,17 @@ export function toSocials(links: SiteLinks | undefined): SocialView[] {
   });
 }
 
+export function toEventLinks(nav: NavEntryDoc[] = []): PageLink[] {
+  return nav
+    .filter((entry) => /^\/events\/[a-z0-9-]+$/.test(entry.path))
+    .map((entry) => ({ path: entry.path, label: entry.label }));
+}
+
 export function toSiteView(
   site: SiteInfo | undefined,
-  devfestYear?: number,
+  nav: NavEntryDoc[] = [],
   modules: ModuleDoc[] = []
 ): SiteView {
-  const activeYear = site?.activeEdition ? String(site.activeEdition) : '';
   return {
     name: site?.name || 'GDG Siliguri',
     tagline: site?.tagline ?? '',
@@ -187,7 +199,7 @@ export function toSiteView(
     email: site?.email || DEFAULT_EMAIL,
     socials: toSocials(site?.links),
     sections: toSiteSections(site?.sections),
-    devfestYear: devfestYear ? String(devfestYear) : activeYear,
+    eventLinks: toEventLinks(nav),
     pages: toPageLinks(site, modules),
     appLinks: toAppLinks(site?.appLinks),
   };
@@ -297,6 +309,7 @@ export function toSpeakerCards(
     return {
       name: p.name,
       ...splitName(p.name),
+      initials: initialsOf(p.name),
       desc: p.headline ?? '',
       photo: toImage(p.photo, p.name),
       track: chip?.label ?? '',
@@ -333,8 +346,8 @@ export function toTeamMember(m: TeamDoc): TeamMember {
   };
 }
 
-export function toTeam(home: HomeBundle): TeamMember[] {
-  return home.site.sections.team ? home.team.filter((m) => m.active !== false).map(toTeamMember) : [];
+export function toTeam(site: SiteBundle): TeamMember[] {
+  return site.site.sections.team ? site.team.filter((m) => m.active !== false).map(toTeamMember) : [];
 }
 
 export function toTestimonials(testimonials: TestimonialDoc[]): Testimonial[] {
@@ -374,56 +387,56 @@ export function toPartners(partners: PartnerDoc[]): PartnerView[] {
   return partners.map((p) => ({ name: p.name, logo: toImage(p.logo, p.name), url: p.url ?? '' }));
 }
 
-export function toEventRows(events: CommunityEventDoc[]): EventRow[] {
-  return events
-    .map((e) => {
-      const at = Date.parse(e.endAt ?? e.startAt);
-      const start = Date.parse(e.startAt);
-      return {
-        ...(Number.isNaN(start) ? { day: '', mon: '', year: '' } : zonedDay(start, e.timeZone)),
-        title: e.title,
-        where: e.tagline ?? e.venue?.name ?? (e.online ? 'Online' : ''),
-        tag: e.tags?.[0] ?? 'Meetup',
-        url: e.registration?.url ?? '',
-        at,
-        closesAt: Date.parse(e.registration?.closesAt ?? ''),
-        cover: e.cover?.url ?? '',
-      };
-    })
-    .filter((e) => !Number.isNaN(e.at));
+export function toEventRow(e: EventCardDoc): EventRow | null {
+  const start = Date.parse(e.startAt);
+  const at = Date.parse(e.endAt ?? e.startAt);
+  if (Number.isNaN(start) || Number.isNaN(at)) {
+    return null;
+  }
+  return {
+    id: e.id,
+    type: e.type,
+    typeLabel: eventTypeLabel(e.type),
+    path: eventPath(e.id),
+    ...zonedDay(start, e.timeZone),
+    title: e.title,
+    where: e.online ? 'Online' : (e.venue?.name ?? e.tagline ?? ''),
+    tag: eventTypeLabel(e.type),
+    url: e.registration?.url ?? '',
+    startsAt: start,
+    at,
+    closesAt: Date.parse(e.registration?.closesAt ?? ''),
+    cover: e.thumbnail?.url ?? e.banner?.url ?? '',
+    flagship: isFlagship(e.type),
+  };
+}
+
+export function toEventRows(events: EventCardDoc[]): EventRow[] {
+  return events.map(toEventRow).filter((row): row is EventRow => row !== null);
 }
 
 export function isRegistrationOpen(row: EventRow, now: number): boolean {
   return !!row.url && row.at >= now && (Number.isNaN(row.closesAt) || now < row.closesAt);
 }
 
-export function toPastDevfests(
-  pastEditions: PastEditionDoc[],
-  active: DevfestEdition | null,
-  shown: boolean
-): PastDevfestView[] {
+export function toPastDevfests(events: EventCardDoc[], now: number, shown: boolean): PastDevfestView[] {
   if (!shown) {
     return [];
   }
-  const latest =
-    active && !active.isUpcoming
-      ? [{ year: active.year, highlight: active.venue, link: '/devfest' }]
-      : [];
-  const archive = pastEditions
-    .filter((p) => String(p.year) !== active?.year)
-    .map((p) => ({
-      year: String(p.year),
-      highlight: p.highlight ?? '',
-      link: `/devfest/${p.year}`,
-    }));
-  return [...latest, ...archive].sort((a, b) => Number(b.year) - Number(a.year));
+  return toEventRows(events.filter((e) => e.type === 'devfest'))
+    .filter((row) => row.at < now)
+    .sort((a, b) => b.startsAt - a.startsAt)
+    .map((row) => {
+      const card = events.find((e) => e.id === row.id);
+      return { year: row.year, highlight: card?.highlight ?? card?.venue?.name ?? '', link: row.path };
+    });
 }
 
-export function toRecap(edition: EditionInfo, sessions: SessionDoc[]): Recap {
-  const zone = edition.timeZone || DEFAULT_TIME_ZONE;
-  const startsAt = Date.parse(edition.startAt);
+export function toRecap(event: EventDoc, sessions: SessionDoc[]): Recap {
+  const zone = event.timeZone || DEFAULT_TIME_ZONE;
+  const startsAt = Date.parse(event.startAt);
   const { day, mon, year } = Number.isNaN(startsAt)
-    ? { day: '', mon: '', year: String(edition.year) }
+    ? { day: '', mon: '', year: '' }
     : zonedDay(startsAt, zone);
   const first = sessions[0];
   const last = sessions[sessions.length - 1];
@@ -432,9 +445,9 @@ export function toRecap(edition: EditionInfo, sessions: SessionDoc[]): Recap {
     return clock ? compactTime(`${clock.clock} ${clock.meridiem}`) : '';
   };
   return {
-    year: String(edition.year || year),
+    year,
     dateLabel: day ? `${Number(day)} ${titleMonth(mon)}` : '',
-    venue: edition.venue?.name?.trim() ?? '',
+    venue: event.venue?.name?.trim() ?? '',
     firstStart: startOf(first),
     firstTitle: first?.title.toLowerCase() ?? '',
     lastStart: startOf(last),
@@ -442,42 +455,48 @@ export function toRecap(edition: EditionInfo, sessions: SessionDoc[]): Recap {
   };
 }
 
-function moduleSources(home: HomeBundle, showcase = home.showcaseFeatured): ModuleSources {
-  return { showcase, blogs: home.blogs };
+function moduleSources(site: SiteBundle, showcase = site.showcaseFeatured): ModuleSources {
+  return { showcase, blogs: site.blogs };
 }
 
-export function toHomeView(home: HomeBundle, now: number): HomeView {
-  const { site, edition } = home;
-  const sections = edition.sections;
-  const active = toDevfestEdition(edition, now);
+export function siteViewOf(site: SiteBundle): SiteView {
+  return toSiteView(site.site, site.nav, site.modules);
+}
+
+export function toHomeView(site: SiteBundle, now: number): HomeView {
+  const config = site.site;
+  const featured = site.featured;
+  const sections = toEventSections(featured?.event.sections);
   return {
-    site: toSiteView(site, edition.year, home.modules),
-    edition: active,
-    eventMode: isEventMode(site, edition, now),
-    faqs: site.sections.faqs ? toFaqs(home.faqs) : [],
-    testimonials: site.sections.testimonials ? toTestimonials(home.testimonials) : [],
-    sponsors: sections.sponsors ? toSponsorGroups(home.sponsors) : [],
-    partners: sections.partners ? toPartners(home.partners) : [],
-    events: site.sections.events ? toEventRows(home.events) : [],
-    modules: toModuleViews(home.modules, moduleSources(home), 'homeSection'),
-    showcase: toShowcaseCards(home.showcaseFeatured),
-    showcasePath: showcasePath(site, home.modules),
-    blogs: site.sections.blogs ? toBlogPosts(home.blogs.slice(0, 3)) : [],
-    pastDevfests: toPastDevfests(home.pastEditions, active, site.sections.pastEditions),
+    site: siteViewOf(site),
+    event: toEventInfo(featured?.event, now),
+    eventMode: isEventMode(config, featured?.event, now),
+    faqs: config.sections.faqs ? toFaqs(site.faqs) : [],
+    testimonials: config.sections.testimonials ? toTestimonials(site.testimonials) : [],
+    sponsors: sections.sponsors ? toSponsorGroups(featured?.sponsors ?? []) : [],
+    partners: sections.partners ? toPartners(featured?.partners ?? []) : [],
+    events: config.sections.events
+      ? toEventRows(site.events.filter((event) => event.id !== featured?.event.id))
+      : [],
+    modules: toModuleViews(site.modules, moduleSources(site), 'homeSection'),
+    showcase: toShowcaseCards(site.showcaseFeatured),
+    showcasePath: showcasePath(config, site.modules),
+    blogs: config.sections.blogs ? toBlogPosts(site.blogs.slice(0, 3)) : [],
+    pastDevfests: toPastDevfests(site.events, now, config.sections.pastEvents),
   };
 }
 
-export function toEventsView(home: HomeBundle, now: number): EventsView {
-  const edition = toDevfestEdition(home.edition, now);
+export function toEventsView(site: SiteBundle, events: EventsBundle, now: number): EventsView {
+  const shown = site.site.sections;
+  const rows = toEventRows(events.items);
   return {
-    site: toSiteView(home.site, home.edition.year, home.modules),
-    edition,
-    events: home.site.sections.events ? toEventRows(home.events) : [],
-    pastDevfests: toPastDevfests(home.pastEditions, edition, home.site.sections.pastEditions),
+    site: siteViewOf(site),
+    events: shown.pastEvents ? rows : rows.filter((row) => row.at >= now),
+    showPast: shown.pastEvents,
   };
 }
 
-export function toEditionSections(sections: Partial<EditionSections> | undefined): EditionSections {
+export function toEventSections(sections: Partial<EventSections> | undefined): EventSections {
   return {
     schedule: false,
     speakers: false,
@@ -491,7 +510,7 @@ export function toEditionSections(sections: Partial<EditionSections> | undefined
   };
 }
 
-function toRecapStats(recap: FullEdition['recap']): RecapStat[] {
+function toRecapStats(recap: EventDoc['recap']): RecapStat[] {
   return [
     { value: recap?.attendees, label: 'attendees' },
     { value: recap?.sessions, label: 'sessions' },
@@ -500,51 +519,63 @@ function toRecapStats(recap: FullEdition['recap']): RecapStat[] {
     .map((stat) => ({ value: (stat.value as number).toLocaleString('en-IN'), label: stat.label }));
 }
 
-function toRecapLinks(recap: FullEdition['recap']): PageLink[] {
+function toRecapLinks(recap: EventDoc['recap']): PageLink[] {
   return [
     { path: recap?.photosUrl ?? '', label: 'Photos' },
     { path: recap?.videoUrl ?? '', label: 'Videos' },
   ].filter((link) => /^https:\/\//.test(link.path));
 }
 
-export function toDevfestView(home: HomeBundle, bundle: EditionBundle, now: number): DevfestView {
-  const edition = bundle.edition;
-  const sections = toEditionSections(edition.sections);
-  const zone = edition.timeZone || DEFAULT_TIME_ZONE;
+export function toEventPageView(site: SiteBundle, bundle: EventBundle, now: number): EventPageView {
+  const event = bundle.event;
+  const sections = toEventSections(event.sections);
+  const zone = event.timeZone || DEFAULT_TIME_ZONE;
   const sessions = sections.schedule ? bundle.sessions : [];
   const speakers = sections.speakers ? bundle.speakers : [];
-  const venue = edition.venue?.name?.trim() ?? '';
+  const venue = event.venue?.name?.trim() ?? '';
   return {
-    site: toSiteView(home.site, home.edition.year, home.modules),
-    edition: toDevfestEdition(edition, now),
+    site: siteViewOf(site),
+    event: toEventInfo(event, now),
     sections,
-    schedule: toScheduleItems(sessions, edition.tracks, zone, { eventName: edition.title, venue }),
-    speakers: toSpeakerCards(speakers, bundle.sessions, edition.tracks, zone),
+    schedule: toScheduleItems(sessions, event.tracks, zone, { eventName: event.title, venue }),
+    speakers: toSpeakerCards(speakers, bundle.sessions, event.tracks, zone),
     sponsors: sections.sponsors ? toSponsorGroups(bundle.sponsors) : [],
     partners: sections.partners ? toPartners(bundle.partners) : [],
     faqs: sections.faqs ? toFaqs(bundle.faqs) : [],
-    perks: sections.perks ? (edition.perks ?? []) : [],
-    notes: sections.notes ? (edition.notes ?? []) : [],
-    recap: toRecap(edition, sessions),
-    venueEmbedUrl: safeMapsEmbedUrl(edition.venue?.embedUrl),
+    perks: sections.perks ? (event.perks ?? []) : [],
+    notes: sections.notes ? (event.notes ?? []) : [],
+    recap: toRecap(event, sessions),
+    venueEmbedUrl: safeMapsEmbedUrl(event.venue?.embedUrl),
     pending: {
       schedule: sections.schedule && !sessions.length,
       speakers: sections.speakers && !speakers.length,
     },
-    isActive: edition.year === home.site.activeEdition,
-    highlight: edition.highlight ?? '',
-    recapStats: toRecapStats(edition.recap),
-    recapLinks: toRecapLinks(edition.recap),
+    isFeatured: event.id === site.site.featuredEventId,
+    highlight: event.highlight ?? '',
+    recapStats: toRecapStats(event.recap),
+    recapLinks: toRecapLinks(event.recap),
     modules: toModuleViews(
       bundle.modules,
-      { showcase: bundle.showcase, blogs: home.blogs },
-      'devfestSection',
-      edition.year
+      { showcase: bundle.showcase, blogs: site.blogs },
+      'eventSection',
+      event.id
     ),
   };
 }
 
-export function toShowcaseItems(bundle: EditionBundle): ShowcaseView['items'] {
+export function toShowcaseItems(bundle: EventBundle): ShowcaseView['items'] {
   return toShowcaseCards(bundle.showcase);
 }
 
+export function latestDevfest(events: EventCardDoc[]): EventCardDoc | undefined {
+  return [...events]
+    .filter((event) => event.type === 'devfest')
+    .sort((a, b) => Date.parse(b.startAt) - Date.parse(a.startAt))[0];
+}
+
+export function devfestYears(events: EventCardDoc[]): number[] {
+  return events
+    .filter((event) => event.type === 'devfest')
+    .map((event) => Number(zonedDay(Date.parse(event.startAt), event.timeZone).year))
+    .sort((a, b) => b - a);
+}

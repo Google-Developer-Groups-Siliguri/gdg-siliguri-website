@@ -20,7 +20,7 @@ import { RouterLink } from '@angular/router';
 import { BlogCardComponent } from 'src/app/components/blog-card.component';
 import { ModuleSectionComponent } from 'src/app/components/modules/module-section.component';
 import { ShowcaseGridComponent } from 'src/app/components/showcase/showcase-grid.component';
-import { DevfestCallsComponent } from 'src/app/components/site/devfest-calls.component';
+import { EventCallsComponent } from 'src/app/components/site/event-calls.component';
 import { FaqAccordionComponent } from 'src/app/components/site/faq-accordion.component';
 import { HeroIllustrationComponent } from 'src/app/components/site/hero-illustration.component';
 import { PartnerMarqueeComponent } from 'src/app/components/site/partner-marquee.component';
@@ -31,11 +31,9 @@ import { ScrollWeightDirective } from 'src/app/motion/scroll-weight.directive';
 import { SiteContentService } from 'src/app/services/site-content.service';
 import {
   DEFAULT_JOIN_URL,
-  isRegistrationOpen,
   splitEventRows,
   splitName,
 } from 'src/app/shared/content';
-import { EventRow } from 'src/app/shared/view-models';
 import { ik } from 'src/app/shared/image';
 import { HOME_MODULE_ITEM_LIMIT } from 'src/app/shared/modules';
 
@@ -67,7 +65,7 @@ const WHAT_WE_DO = [
   selector: 'app-home-page',
   imports: [
     BlogCardComponent,
-    DevfestCallsComponent,
+    EventCallsComponent,
     FaqAccordionComponent,
     ModuleSectionComponent,
     ShowcaseGridComponent,
@@ -118,7 +116,7 @@ const WHAT_WE_DO = [
         <app-hero-illustration />
       </section>
 
-      @if (devfestCard(); as ed) {
+      @if (featuredCard(); as ed) {
         <section class="wrap-wide">
           <div
             appReveal="0"
@@ -144,9 +142,9 @@ const WHAT_WE_DO = [
               >
                 Dev<b class="font-black">Fest</b> Siliguri <b class="font-black">{{ ed.year }}</b>
               </h2>
-              @if (ed.theme || ed.summary) {
+              @if (ed.tagline || ed.summary) {
                 <p class="m-0 max-w-[520px] font-manrope text-base font-medium leading-[1.55]">
-                  {{ ed.theme || ed.summary }}
+                  {{ ed.tagline || ed.summary }}
                 </p>
               }
             </div>
@@ -196,7 +194,7 @@ const WHAT_WE_DO = [
                   >
                 }
                 <a
-                  routerLink="/devfest"
+                  [routerLink]="ed.path"
                   class="t-press flex h-[60px] flex-[1_1_160px] max-sm:flex-none items-center justify-center gap-2 bg-srf-0 px-6 font-urbanist text-[17px] font-extrabold text-on-srf no-underline hover:rounded-[30px] hover:text-on-srf"
                   [class]="ed.registrationOpen ? 'rounded-[10px_30px_30px_10px] max-sm:rounded-[10px_10px_30px_30px]' : 'rounded-[30px]'"
                   >{{ ed.isUpcoming ? "What's on" : 'See how it went'
@@ -208,15 +206,15 @@ const WHAT_WE_DO = [
         </section>
       }
 
-      @if (devfestCard()?.calls?.length) {
+      @if (featuredCard()?.calls?.length) {
         <section class="wrap flex flex-col gap-7">
           <div appReveal="0" class="flex flex-wrap items-end justify-between gap-4">
-            <h2 class="display-md">Be part of <b class="text-pri">DevFest</b></h2>
-            <a routerLink="/devfest" fragment="get-involved" class="pill-btn"
-              >DevFest {{ devfestCard()?.year }}<span class="ms">chevron_right</span></a
+            <h2 class="display-md">Be part of <b class="text-pri">{{ featuredCard()?.typeLabel }}</b></h2>
+            <a [routerLink]="featuredCard()?.path" fragment="get-involved" class="pill-btn"
+              >{{ featuredCard()?.name }}<span class="ms">chevron_right</span></a
             >
           </div>
-          <app-devfest-calls [calls]="devfestCard()?.calls ?? []" />
+          <app-event-calls [calls]="featuredCard()?.calls ?? []" />
         </section>
       }
 
@@ -265,9 +263,7 @@ const WHAT_WE_DO = [
             @for (meetup of upcoming(); track meetup.title + meetup.at; let i = $index) {
               <a
                 [appReveal]="i"
-                [href]="isOpen(meetup) ? meetup.url : null"
-                target="_blank"
-                rel="noopener noreferrer"
+                [routerLink]="meetup.path || '/events'"
                 class="t-lift flex cursor-pointer flex-col gap-7 rounded-[36px_36px_36px_10px] bg-srf-2 p-6 text-on-srf no-underline hover:rounded-[36px] hover:bg-srf-3 hover:text-on-srf hover:shadow-[0_24px_40px_-24px_rgba(0,0,0,.45)] hover:[translate:0_-6px]"
               >
                 <div class="flex items-start justify-between">
@@ -299,10 +295,10 @@ const WHAT_WE_DO = [
                 </div>
               </a>
             } @empty {
-              @if (edition()?.isUpcoming) {
+              @if (event()?.isUpcoming) {
                 <a
                   appReveal="0"
-                  routerLink="/devfest"
+                  [routerLink]="event()?.path"
                   class="t-lift flex cursor-pointer flex-col gap-7 rounded-[36px_36px_36px_10px] bg-srf-2 p-6 text-on-srf no-underline hover:rounded-[36px] hover:bg-srf-3 hover:text-on-srf hover:shadow-[0_24px_40px_-24px_rgba(0,0,0,.45)] hover:[translate:0_-6px]"
                 >
                   <div class="flex items-start justify-between">
@@ -310,25 +306,25 @@ const WHAT_WE_DO = [
                       class="flex h-[84px] w-[84px] flex-col items-center justify-center bg-pri text-on-pri [clip-path:var(--s-cookie6)]"
                     >
                       <b class="font-manrope text-[28px] font-extrabold leading-none">{{
-                        edition()?.day
+                        event()?.day
                       }}</b>
                       <span class="font-manrope text-[11px] font-bold tracking-[.12em]">{{
-                        edition()?.month?.toUpperCase()
+                        event()?.month?.toUpperCase()
                       }}</span>
                     </div>
                     <span
                       class="grid h-8 place-items-center rounded-2xl border border-solid border-out px-3.5 font-manrope text-xs font-bold"
-                      >Conference</span
+                      >{{ event()?.typeLabel }}</span
                     >
                   </div>
                   <div class="flex flex-col gap-1.5">
                     <b class="font-urbanist text-[22px] font-bold leading-[1.2] tracking-[-.01em]">{{
-                      edition()?.name
+                      event()?.name
                     }}</b>
-                    @if (edition()?.venue) {
+                    @if (event()?.venue) {
                       <span
                         class="flex items-center gap-1.5 font-manrope text-sm font-medium text-on-srf-v"
-                        ><span class="ms text-lg">location_on</span>{{ edition()?.venue }}</span
+                        ><span class="ms text-lg">location_on</span>{{ event()?.venue }}</span
                       >
                     }
                   </div>
@@ -488,7 +484,7 @@ const WHAT_WE_DO = [
               </div>
             </div>
             @if (partners().length) {
-              <span class="eyebrow">COMMUNITY PARTNERS@if (edition(); as ed) { · DEVFEST {{ ed.year }}}</span>
+              <span class="eyebrow">COMMUNITY PARTNERS@if (event(); as ed) { · {{ ed.name.toUpperCase() }}}</span>
             }
           </div>
           @if (partners().length) {
@@ -609,14 +605,14 @@ export class HomePageComponent {
   private readonly view = toSignal(inject(SiteContentService).home());
 
   protected readonly site = computed(() => this.view()?.site);
-  protected readonly edition = computed(() => this.view()?.edition ?? null);
-  protected readonly devfestCard = computed(() =>
-    this.view()?.eventMode ? this.edition() : null
+  protected readonly event = computed(() => this.view()?.event ?? null);
+  protected readonly featuredCard = computed(() =>
+    this.view()?.eventMode ? this.event() : null
   );
-  private readonly countdown = injectCountdown(() => this.edition()?.startsAt ?? 0);
+  private readonly countdown = injectCountdown(() => this.event()?.startsAt ?? 0);
   private readonly minute = injectMinuteClock();
   protected readonly countdownText = computed(() =>
-    countdownLabel(this.edition()?.startsAt ?? 0, this.minute() || Date.now())
+    countdownLabel(this.event()?.startsAt ?? 0, this.minute() || Date.now())
   );
   protected readonly countdownUnits = computed(() => {
     const c = this.countdown();
@@ -660,16 +656,12 @@ export class HomePageComponent {
     splitEventRows(this.view()?.events ?? [], this.now()).upcoming.slice(0, 3)
   );
 
-  protected isOpen(row: EventRow): boolean {
-    return isRegistrationOpen(row, this.now());
-  }
-
   constructor() {
     afterNextRender(() => this.now.set(Date.now()));
     const seo = inject(SeoService);
     effect(() => {
       const site = this.site();
-      const banner = this.edition()?.bannerUrl;
+      const banner = this.event()?.bannerUrl;
       seo.update({
         title: SITE_NAME,
         description: site?.tagline || site?.description || HOME_DESCRIPTION,

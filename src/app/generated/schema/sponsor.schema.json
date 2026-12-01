@@ -1,7 +1,7 @@
 {
-  "$id": "https://gdgsiliguri.com/schema/v2/sponsor.schema.json",
+  "$id": "https://gdgsiliguri.com/schema/v3/sponsor.schema.json",
   "title": "Sponsor",
-  "x-schema-version": 2,
+  "x-schema-version": 3,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {

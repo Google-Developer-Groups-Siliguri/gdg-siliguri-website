@@ -32,7 +32,7 @@ export interface SiteSections {
   faqs: boolean;
   blogs: boolean;
   showcase: boolean;
-  pastEditions: boolean;
+  pastEvents: boolean;
 }
 
 export interface PageLink {
@@ -53,7 +53,7 @@ export interface SiteView {
   email: string;
   socials: SocialView[];
   sections: SiteSections;
-  devfestYear: string;
+  eventLinks: PageLink[];
   pages: PageLink[];
   appLinks: AppLinks;
 }
@@ -82,6 +82,7 @@ export interface SpeakerCard {
   name: string;
   first: string;
   last: string;
+  initials: string;
   desc: string;
   photo: ImageView;
   track: string;
@@ -150,6 +151,10 @@ export interface PartnerView {
 }
 
 export interface EventRow {
+  id: string;
+  type: string;
+  typeLabel: string;
+  path: string;
   day: string;
   mon: string;
   year: string;
@@ -157,9 +162,11 @@ export interface EventRow {
   where: string;
   tag: string;
   url: string;
+  startsAt: number;
   at: number;
   closesAt: number;
   cover: string;
+  flagship: boolean;
 }
 
 export interface PastDevfestView {
@@ -169,7 +176,12 @@ export interface PastDevfestView {
   link?: string;
 }
 
-export interface DevfestEdition {
+export interface EventInfo {
+  id: string;
+  type: string;
+  typeLabel: string;
+  path: string;
+  online: boolean;
   name: string;
   year: string;
   startsAt: number;
@@ -189,7 +201,8 @@ export interface DevfestEdition {
   venue: string;
   mapsUrl: string;
   summary: string;
-  theme: string;
+  tagline: string;
+  description: string;
   stack: string[];
   calendarUrl: string;
   bannerUrl: string;
@@ -209,7 +222,7 @@ export interface CallCard {
   open: boolean;
 }
 
-export interface EditionSections {
+export interface EventSections {
   schedule: boolean;
   speakers: boolean;
   sponsors: boolean;
@@ -227,7 +240,7 @@ export interface LineupPending {
 
 export interface HomeView {
   site: SiteView;
-  edition: DevfestEdition | null;
+  event: EventInfo | null;
   eventMode: boolean;
   faqs: FaqView[];
   testimonials: Testimonial[];
@@ -243,15 +256,14 @@ export interface HomeView {
 
 export interface EventsView {
   site: SiteView;
-  edition: DevfestEdition | null;
   events: EventRow[];
-  pastDevfests: PastDevfestView[];
+  showPast: boolean;
 }
 
-export interface DevfestView {
+export interface EventPageView {
   site: SiteView;
-  edition: DevfestEdition | null;
-  sections: EditionSections;
+  event: EventInfo | null;
+  sections: EventSections;
   schedule: ScheduleItem[];
   speakers: SpeakerCard[];
   sponsors: SponsorGroup[];
@@ -262,7 +274,7 @@ export interface DevfestView {
   recap: Recap;
   venueEmbedUrl: string | null;
   pending: LineupPending;
-  isActive: boolean;
+  isFeatured: boolean;
   highlight: string;
   recapStats: RecapStat[];
   recapLinks: PageLink[];
@@ -306,6 +318,7 @@ export interface ShowcaseCard {
   video: string;
   images: ImageView[];
   edition: number | null;
+  eventId: string | null;
 }
 
 export type ModuleKind = 'cards' | 'gallery' | 'links' | 'richText' | 'showcase' | 'blogs';
@@ -319,7 +332,7 @@ export interface ModuleView {
   slot: string;
   order: number;
   path: string;
-  edition: number | null;
+  eventId: string | null;
   body: string;
   cards: CardItem[];
   gallery: GalleryItem[];

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-11-28T13:33:06.977Z",
+  "sourceVersions": {
+    "event-flutter-meetup-2026-12": 2,
+    "event-flutter-meetup-2026-12--faqs": 1,
+    "event-flutter-meetup-2026-12--partners": 1,
+    "event-flutter-meetup-2026-12--sessions": 1,
+    "event-flutter-meetup-2026-12--speakers": 1,
+    "event-flutter-meetup-2026-12--sponsors": 1,
+    "modules": 1
+  },
+  "event": {
+    "type": "meetup",
+    "title": "Flutter Meetup",
+    "tagline": "Dart, widgets and pizza",
+    "timeZone": "Asia/Kolkata",
+    "startAt": "2026-12-13T11:30:00.000Z",
+    "endAt": "2026-12-13T14:00:00.000Z",
+    "online": true,
+    "registration": {
+      "url": "https://gdg.community.dev/gdg-siliguri/"
+    },
+    "calls": {
+      "speakers": {
+        "open": false
+      },
+      "sponsors": {
+        "open": false
+      },
+      "partners": {
+        "open": false
+      }
+    },
+    "tracks": [],
+    "sections": {
+      "schedule": false,
+      "speakers": false,
+      "sponsors": false,
+      "partners": false,
+      "faqs": false,
+      "perks": false,
+      "notes": false,
+      "registration": true
+    },
+    "id": "flutter-meetup-2026-12"
+  },
+  "sessions": [],
+  "speakers": [],
+  "sponsors": [],
+  "partners": [],
+  "faqs": [],
+  "showcase": [],
+  "modules": [],
+  "id": "event-flutter-meetup-2026-12"
+}

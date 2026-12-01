@@ -12,16 +12,24 @@ The site reads published content from Cloud Firestore over the REST API (no Fire
 
 | `DATA_SOURCE` | Reads | Use it for |
 |---|---|---|
-| `firestore` (default) | `bundles/home`, `bundles/edition-{year}`, `bundles/editions` from project `devfest-siliguri` | Production builds |
-| `rtdb` | The legacy Realtime Database (`apiBaseUrl`) | Rolling back during the migration |
+| `firestore` (default) | `bundles/site`, `bundles/events`, `bundles/event-{id}` from project `devfest-siliguri` | Production builds |
+| `rtdb` | The legacy Realtime Database (`apiBaseUrl`); only the active DevFest, at `/events/devfest` | Rolling back during the migration |
 | `fixture` | The committed bundles in `src/app/generated/fixtures/` | CI and offline builds |
 
 Set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` to build against the local emulator (project `demo-gdg-siliguri`). `npm start` uses the emulator by default.
 
 Useful scripts:
 
-- `npm run types:gen` regenerates `src/app/generated/content.ts` from the JSON Schemas in `src/app/generated/schema/` (copied from the admin repo's `schema/v2`).
-- `npm run fixtures:pull` refreshes the fixtures from the emulator (read-only).
+- `npm run types:gen` regenerates `src/app/generated/content.ts` from the JSON Schemas in `src/app/generated/schema/` (copied from the admin repo's `schema/v3`).
+- `npm run fixtures:pull` refreshes the fixtures from the emulator (read-only). Seed it first with the admin's `npm run seed:emulator -- --migrate --with-events` so the fixtures include an I/O Extended and a meetup.
+
+## Pages
+
+- `/events` lists every event (DevFest, I/O Extended, meetups, workshops…) with time and type filters.
+- `/events/:id` is one page for any event: each part (agenda, speakers, sponsors, partners, FAQ, perks, venue map) shows only when the event has it switched on in the admin.
+- The top menu shows the events an organiser marked **Show in the menu**, before Events, Blogs, Crew and About.
+- The home page leads with the featured event picked in the admin's Site settings.
+- `/devfest` goes to the latest DevFest; `/devfest/2025` is a 301 to `/events/devfest-2025` (`netlify.toml`).
 - `npm run test:tz` runs the unit tests in two time zones.
 - `npm run test:smoke` runs the Playwright smoke test against `dist/` (build first).
 

@@ -3,15 +3,18 @@ import { combineLatest, Observable, of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import {
-  toDevfestView,
+  devfestYears,
+  latestDevfest,
+  siteViewOf,
+  toEventPageView,
   toEventsView,
   toHomeView,
   toShowcaseItems,
-  toSiteView,
   toTeam,
 } from '../shared/content';
+import { eventPath } from '../shared/event-types';
 import {
-  toLegacyDevfestView,
+  toLegacyEventPageView,
   toLegacyEventsView,
   toLegacyHomeView,
   toLegacySiteView,
@@ -29,7 +32,7 @@ import {
   BlogPost,
   BlogsView,
   ContentPage,
-  DevfestView,
+  EventPageView,
   EventsView,
   HomeView,
   ModulePageView,
@@ -38,11 +41,12 @@ import {
   SiteView,
   TeamMember,
 } from '../shared/view-models';
-import type { HomeBundle } from './bundle-types';
+import type { EventBundle, SiteBundle } from './bundle-types';
 import { DataService } from './data.service';
 import { LegacyDataService } from './legacy-data.service';
 
 const HOME_BLOGS_PAGE = 10;
+export const LEGACY_EVENT_ID = 'devfest';
 
 @Injectable({
   providedIn: 'root',
@@ -57,9 +61,7 @@ export class SiteContentService {
     if (this.useRtdb) {
       return this.legacy.getEventData().pipe(map(toLegacySiteView));
     }
-    return this.data
-      .getHomeBundle()
-      .pipe(map((home) => toSiteView(home.site, home.edition.year, home.modules)));
+    return this.data.getSiteBundle().pipe(map(siteViewOf));
   }
 
   home(): Observable<HomeView> {
@@ -73,14 +75,14 @@ export class SiteContentService {
         events: this.legacy.getCommunityEventsData(),
       }).pipe(map((sources) => toLegacyHomeView(sources, Date.now())));
     }
-    return this.data.getHomeBundle().pipe(map((home) => toHomeView(home, Date.now())));
+    return this.data.getSiteBundle().pipe(map((site) => toHomeView(site, Date.now())));
   }
 
   team(): Observable<TeamMember[]> {
     if (this.useRtdb) {
       return this.legacy.getAllTeams().pipe(map(toLegacyTeam));
     }
-    return this.data.getHomeBundle().pipe(map(toTeam));
+    return this.data.getSiteBundle().pipe(map(toTeam));
   }
 
   events(): Observable<EventsView> {
@@ -88,16 +90,18 @@ export class SiteContentService {
       return combineLatest({
         events: this.legacy.getCommunityEventsData(),
         event: this.legacy.getEventData(),
-        speakers: this.legacy.getAllSpeakers(),
-        schedule: this.legacy.getAllSchedules(),
-        pastDevfests: this.legacy.getPastDevfests(),
       }).pipe(map((sources) => toLegacyEventsView(sources, Date.now())));
     }
-    return this.data.getHomeBundle().pipe(map((home) => toEventsView(home, Date.now())));
+    return combineLatest([this.data.getSiteBundle(), this.data.getEventsBundle()]).pipe(
+      map(([site, events]) => toEventsView(site, events, Date.now()))
+    );
   }
 
-  devfest(year?: number): Observable<DevfestView> {
+  event(id: string): Observable<EventPageView | null> {
     if (this.useRtdb) {
+      if (id !== LEGACY_EVENT_ID) {
+        return of(null);
+      }
       return combineLatest({
         event: this.legacy.getEventData(),
         speakers: this.legacy.getAllSpeakers(),
@@ -105,11 +109,35 @@ export class SiteContentService {
         faqs: this.legacy.getAllFAQS(),
         sponsors: this.legacy.getAllSponsors(),
         partners: this.legacy.getAllCommunityPartners(),
-      }).pipe(map((sources) => toLegacyDevfestView(sources, Date.now())));
+      }).pipe(map((sources) => toLegacyEventPageView(sources, Date.now())));
     }
-    const edition = year ? this.data.getEditionBundle(year) : this.data.getActiveEdition();
-    return combineLatest([this.data.getHomeBundle(), edition]).pipe(
-      map(([home, bundle]) => toDevfestView(home, bundle, Date.now()))
+    return this.eventIds().pipe(
+      switchMap((ids) =>
+        ids.includes(id)
+          ? combineLatest([this.data.getSiteBundle(), this.data.getEventBundle(id)]).pipe(
+              map(([site, bundle]) => toEventPageView(site, bundle, Date.now()))
+            )
+          : of(null)
+      )
+    );
+  }
+
+  eventIds(): Observable<string[]> {
+    if (this.useRtdb) {
+      return of([LEGACY_EVENT_ID]);
+    }
+    return this.data.getEventsBundle().pipe(map((bundle) => bundle.items.map((event) => event.id)));
+  }
+
+  latestDevfestPath(): Observable<string> {
+    if (this.useRtdb) {
+      return of(eventPath(LEGACY_EVENT_ID));
+    }
+    return this.data.getEventsBundle().pipe(
+      map((bundle) => {
+        const latest = latestDevfest(bundle.items);
+        return latest ? eventPath(latest.id) : '/events';
+      })
     );
   }
 
@@ -117,25 +145,25 @@ export class SiteContentService {
     if (this.useRtdb) {
       return of([]);
     }
-    return this.data.getEditionsBundle().pipe(map((bundle) => bundle.items.map((e) => e.year)));
+    return this.data.getEventsBundle().pipe(map((bundle) => devfestYears(bundle.items)));
   }
 
   showcase(year?: number): Observable<ShowcaseView | null> {
     if (this.useRtdb) {
       return of(null);
     }
-    return this.data.getHomeBundle().pipe(
-      switchMap((home) => {
-        const path = showcasePath(home.site, home.modules);
-        if (!path) {
+    return combineLatest([this.data.getSiteBundle(), this.archiveYears()]).pipe(
+      switchMap(([site, years]) => {
+        const path = showcasePath(site.site, site.modules);
+        if (!path || !years.length) {
           return of(null);
         }
-        const module = showcasePageModule(home.modules);
+        const module = showcasePageModule(site.modules);
         const source = module?.source.kind === 'showcase' ? module.source : undefined;
-        const selected = year ?? source?.edition ?? home.site.activeEdition;
-        return combineLatest([this.archiveYears(), this.showcaseItems(selected)]).pipe(
-          map(([years, items]) => ({
-            site: toSiteView(home.site, home.edition.year, home.modules),
+        const selected = year ?? source?.edition ?? years[0];
+        return this.showcaseItems(selected).pipe(
+          map((items) => ({
+            site: siteViewOf(site),
             title: module?.title ?? 'Showcase',
             subtitle: module?.subtitle ?? 'Projects built by the GDG Siliguri community',
             years,
@@ -151,32 +179,45 @@ export class SiteContentService {
     if (this.useRtdb) {
       return of([]);
     }
-    return this.data.getEditionBundle(year).pipe(map(toShowcaseItems));
+    return this.devfestBundle(year).pipe(map((bundle) => (bundle ? toShowcaseItems(bundle) : [])));
+  }
+
+  private devfestBundle(year: number): Observable<EventBundle | null> {
+    return this.data.getEventsBundle().pipe(
+      switchMap((bundle) => {
+        const event = bundle.items.find(
+          (item) => item.type === 'devfest' && devfestYears([item])[0] === year
+        );
+        return event ? this.data.getEventBundle(event.id) : of(null);
+      })
+    );
   }
 
   modulePage(key: string): Observable<ModulePageView | null> {
     if (this.useRtdb) {
       return of(null);
     }
-    return this.data.getHomeBundle().pipe(
-      switchMap((home) => {
-        const module = findPageModule(home.modules, key);
+    return this.data.getSiteBundle().pipe(
+      switchMap((site) => {
+        const module = findPageModule(site.modules, key);
         if (!module) {
           return of(null);
         }
         const source = module.source;
         const showcase =
           source.kind === 'showcase'
-            ? this.data
-                .getEditionBundle(source.edition ?? home.site.activeEdition)
-                .pipe(map((bundle) => bundle.showcase))
-            : of(home.showcaseFeatured);
+            ? this.archiveYears().pipe(
+                switchMap((years) => {
+                  const year = source.edition ?? years[0];
+                  return year ? this.devfestBundle(year) : of(null);
+                }),
+                map((bundle) => bundle?.showcase ?? [])
+              )
+            : of(site.showcaseFeatured);
         return showcase.pipe(
           map((items) => {
-            const view = toModuleView(module, { showcase: items, blogs: home.blogs });
-            return view
-              ? { site: toSiteView(home.site, home.edition.year, home.modules), module: view }
-              : null;
+            const view = toModuleView(module, { showcase: items, blogs: site.blogs });
+            return view ? { site: siteViewOf(site), module: view } : null;
           })
         );
       })
@@ -187,18 +228,16 @@ export class SiteContentService {
     if (this.useRtdb) {
       return of({ ids: [], paths: [] });
     }
-    return this.data
-      .getHomeBundle()
-      .pipe(map((home) => modulePageParams(home.site, home.modules)));
+    return this.data.getSiteBundle().pipe(map((site) => modulePageParams(site.site, site.modules)));
   }
 
   contentPage(path: string): Observable<ContentPage | null> {
     if (this.useRtdb) {
       return of(null);
     }
-    return this.data.getHomeBundle().pipe(
-      switchMap((home) =>
-        path === showcasePath(home.site, home.modules)
+    return this.data.getSiteBundle().pipe(
+      switchMap((site) =>
+        path === showcasePath(site.site, site.modules)
           ? this.showcase().pipe(
               map((showcase): ContentPage | null => (showcase ? { kind: 'showcase', showcase } : null))
             )
@@ -213,7 +252,7 @@ export class SiteContentService {
     if (this.useRtdb) {
       return this.legacy.getHashnodeBlogs().pipe(map((posts) => ({ posts, pageable: false })));
     }
-    return this.data.getHomeBundle().pipe(switchMap((home) => this.homeBlogs(home)));
+    return this.data.getSiteBundle().pipe(switchMap((site) => this.siteBlogs(site)));
   }
 
   blogsPage(pageToken?: string): Observable<{ posts: BlogPost[]; next?: string }> {
@@ -222,14 +261,14 @@ export class SiteContentService {
       .pipe(map((page) => ({ posts: toBlogPosts(page.items), next: page.next })));
   }
 
-  private homeBlogs(home: HomeBundle): Observable<BlogsView> {
-    if (!home.site.sections.blogs) {
+  private siteBlogs(site: SiteBundle): Observable<BlogsView> {
+    if (!site.site.sections.blogs) {
       return of({ posts: [], pageable: false });
     }
-    if (home.blogs.length || this.useFixtures) {
+    if (site.blogs.length || this.useFixtures) {
       return of({
-        posts: toBlogPosts(home.blogs),
-        pageable: !this.useFixtures && home.blogs.length >= HOME_BLOGS_PAGE,
+        posts: toBlogPosts(site.blogs),
+        pageable: !this.useFixtures && site.blogs.length >= HOME_BLOGS_PAGE,
       });
     }
     return this.legacy.getHashnodeBlogs().pipe(map((posts) => ({ posts, pageable: false })));

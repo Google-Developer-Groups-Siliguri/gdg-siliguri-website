@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-11-28T13:33:06.871Z",
+  "sourceVersions": {
+    "event-io-extended-2026": 4,
+    "event-io-extended-2026--faqs": 1,
+    "event-io-extended-2026--partners": 1,
+    "event-io-extended-2026--sessions": 2,
+    "event-io-extended-2026--speakers": 2,
+    "event-io-extended-2026--sponsors": 1,
+    "modules": 1
+  },
+  "event": {
+    "type": "io-extended",
+    "title": "Google I/O Extended Siliguri 2026",
+    "tagline": "Everything new from Google I/O, live in Siliguri",
+    "summary": "A day of talks on what Google announced at I/O: Gemini, Android, Flutter, Firebase and the web.",
+    "timeZone": "Asia/Kolkata",
+    "startAt": "2026-07-12T04:30:00.000Z",
+    "endAt": "2026-07-12T11:30:00.000Z",
+    "registration": {
+      "url": "https://gdg.community.dev/gdg-siliguri/"
+    },
+    "calls": {
+      "speakers": {
+        "open": false
+      },
+      "sponsors": {
+        "open": false
+      },
+      "partners": {
+        "open": false
+      }
+    },
+    "venue": {
+      "name": "Siliguri Institute of Technology",
+      "address": "Sukna, Siliguri"
+    },
+    "tracks": [],
+    "sections": {
+      "schedule": true,
+      "speakers": true,
+      "sponsors": false,
+      "partners": false,
+      "faqs": false,
+      "perks": false,
+      "notes": false,
+      "registration": true
+    },
+    "nav": {
+      "show": true,
+      "label": "I/O Extended",
+      "order": 20
+    },
+    "id": "io-extended-2026"
+  },
+  "sessions": [
+    {
+      "id": "what-s-new-in-gemini-1000",
+      "title": "What's new in Gemini",
+      "type": "keynote",
+      "startAt": "2026-07-12T04:30:00.000Z",
+      "endAt": "2026-07-12T05:15:00.000Z",
+      "speakerIds": [
+        "debajit-mallick"
+      ],
+      "order": 10,
+      "speakers": [
+        {
+          "id": "debajit-mallick",
+          "name": "Debajit Mallick",
+          "headline": "Organizer, GDG Siliguri",
+          "photo": {
+            "url": "https://ik.imagekit.io/gdgsiliguri1/teams/Debajit%20Mallick.webp",
+            "alt": "Debajit Mallick"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lunch-1230",
+      "title": "Lunch",
+      "type": "break",
+      "startAt": "2026-07-12T07:00:00.000Z",
+      "endAt": "2026-07-12T08:00:00.000Z",
+      "speakerIds": [],
+      "order": 20,
+      "speakers": []
+    },
+    {
+      "id": "android-xr-for-app-developers-1330",
+      "title": "Android XR for app developers",
+      "type": "talk",
+      "startAt": "2026-07-12T08:00:00.000Z",
+      "endAt": "2026-07-12T08:45:00.000Z",
+      "speakerIds": [
+        "riya-sen"
+      ],
+      "order": 30,
+      "speakers": [
+        {
+          "id": "riya-sen",
+          "name": "Riya Sen",
+          "headline": "Android Engineer"
+        }
+      ]
+    }
+  ],
+  "speakers": [
+    {
+      "id": "debajit-mallick",
+      "name": "Debajit Mallick",
+      "headline": "Organizer, GDG Siliguri",
+      "photo": {
+        "url": "https://ik.imagekit.io/gdgsiliguri1/teams/Debajit%20Mallick.webp",
+        "alt": "Debajit Mallick"
+      },
+      "order": 10,
+      "sessionIds": [
+        "what-s-new-in-gemini-1000"
+      ]
+    },
+    {
+      "id": "riya-sen",
+      "name": "Riya Sen",
+      "headline": "Android Engineer",
+      "order": 20,
+      "sessionIds": [
+        "android-xr-for-app-developers-1330"
+      ]
+    }
+  ],
+  "sponsors": [],
+  "partners": [],
+  "faqs": [],
+  "showcase": [],
+  "modules": [],
+  "id": "event-io-extended-2026"
+}

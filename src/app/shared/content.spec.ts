@@ -1,30 +1,35 @@
-import bundleEditionExample from '../generated/examples/bundle-edition-2026.json';
-import bundleHomeExample from '../generated/examples/bundle-home.json';
-import edition2025Fixture from '../generated/fixtures/edition-2025.json';
-import edition2026Fixture from '../generated/fixtures/edition-2026.json';
-import homeFixture from '../generated/fixtures/home.json';
+import devfest2025Fixture from '../generated/fixtures/event-devfest-2025.json';
+import devfest2026Fixture from '../generated/fixtures/event-devfest-2026.json';
+import meetupFixture from '../generated/fixtures/event-flutter-meetup-2026-12.json';
+import ioFixture from '../generated/fixtures/event-io-extended-2026.json';
+import eventsFixture from '../generated/fixtures/events.json';
+import siteFixture from '../generated/fixtures/site.json';
 import type {
-  EditionBundle,
-  HomeBundle,
+  EventBundle,
+  EventCardDoc,
+  EventsBundle,
   SessionDoc,
+  SiteBundle,
   SpeakerDoc,
   TeamDoc,
   TrackDoc,
 } from '../services/bundle-types';
 import { exampleBundle } from '../services/firestore-rest.testing';
 import {
+  devfestYears,
   isRegistrationOpen,
+  latestDevfest,
   safeMapsEmbedUrl,
-  toAppLinks,
-  toPastDevfests,
   splitEventRows,
-  toDevfestView,
+  toAppLinks,
+  toEventPageView,
   toEventRows,
   toEventsView,
   toHomeView,
+  toPastDevfests,
+  toPersonLinks,
   toScheduleItems,
   toSiteView,
-  toPersonLinks,
   toSocials,
   toSpeakerCards,
   toSponsorGroups,
@@ -33,13 +38,17 @@ import {
   toTestimonials,
   trackChip,
 } from './content';
-import { toDevfestEdition } from './devfest-edition';
+import { toEventInfo } from './event-info';
 
-const home = homeFixture as unknown as HomeBundle;
-const edition2025 = edition2025Fixture as unknown as EditionBundle;
-const edition2026 = edition2026Fixture as unknown as EditionBundle;
+const site = siteFixture as unknown as SiteBundle;
+const events = eventsFixture as unknown as EventsBundle;
+const devfest2025 = devfest2025Fixture as unknown as EventBundle;
+const devfest2026 = devfest2026Fixture as unknown as EventBundle;
+const io = ioFixture as unknown as EventBundle;
+const meetup = meetupFixture as unknown as EventBundle;
 const BEFORE_2026 = Date.parse('2026-10-26T06:00:00Z');
 const AFTER_2025 = Date.parse('2025-12-01T00:00:00Z');
+const BEFORE_IO = Date.parse('2026-07-01T00:00:00Z');
 
 const TRACKS: TrackDoc[] = [
   { id: 'ai', label: 'AI', color: '#4285F4', order: 10 },
@@ -61,40 +70,35 @@ function session(overrides: Partial<SessionDoc>): SessionDoc {
   };
 }
 
-describe('content mappers (v2)', () => {
-  describe('examples from the schema', () => {
-    const example = exampleBundle<HomeBundle>('bundles/home', bundleHomeExample);
-    const exampleEdition = exampleBundle<EditionBundle>(
-      'bundles/edition-2026',
-      bundleEditionExample
-    );
+function card(overrides: Partial<EventCardDoc>): EventCardDoc {
+  return {
+    id: 'e',
+    type: 'meetup',
+    title: 'Meetup',
+    timeZone: 'Asia/Kolkata',
+    startAt: '2026-11-01T04:30:00.000Z',
+    endAt: '2026-11-01T07:30:00.000Z',
+    registration: {},
+    speakerCount: 0,
+    ...overrides,
+  };
+}
 
-    it('maps the home example', () => {
-      const view = toHomeView(example, BEFORE_2026);
-      expect(view.site.devfestYear).toBe('2026');
-      expect(view.edition?.name).toBe('DevFest Siliguri 2026');
-      expect(view.partners.map((p) => p.name)).toContain('Flutterflow Students Community India');
-      expect(view.sponsors).toEqual([]);
-    });
-
-    it('maps the edition example', () => {
-      const view = toDevfestView(example, exampleEdition, BEFORE_2026);
-      expect(view.edition?.dateLabel).toBe('14 Nov');
-      expect(view.schedule.map((s) => [s.start, s.title, s.track?.label ?? ''])).toEqual([
-        ['08:00 AM', 'Registration', ''],
-        ['10:00 AM', 'Supercharge App Dev with Gen AI - Utilery', 'Cloud'],
-      ]);
-      expect(view.speakers.map((s) => [s.name, s.talk, s.time])).toEqual([
-        ['Satish VJ', 'Supercharge App Dev with Gen AI - Utilery', '10:00 AM'],
-      ]);
-    });
+describe('content mappers (v3)', () => {
+  it('reads bundles decoded from Firestore the same way', () => {
+    const decoded = exampleBundle<SiteBundle>('bundles/site', siteFixture);
+    expect(toHomeView(decoded, BEFORE_2026).event?.name).toBe('DevFest Siliguri 2026');
   });
 
-  describe('DevfestEdition', () => {
-    it('formats labels in the edition time zone', () => {
-      const ed = toDevfestEdition(edition2026.edition, BEFORE_2026);
+  describe('event info', () => {
+    it('formats labels in the event time zone', () => {
+      const ed = toEventInfo(devfest2026.event, BEFORE_2026);
       expect(ed).toEqual(
         jasmine.objectContaining({
+          id: 'devfest-2026',
+          type: 'devfest',
+          typeLabel: 'DevFest',
+          path: '/events/devfest-2026',
           name: 'DevFest Siliguri 2026',
           year: '2026',
           day: '14',
@@ -106,7 +110,7 @@ describe('content mappers (v2)', () => {
           zoneLabel: 'IST',
           isUpcoming: true,
           venue: 'ITC Fortune Select Siliguri',
-          mapsUrl: 'https://maps.app.goo.gl/pGy6NBJGr9e4P1cE7',
+          online: false,
         })
       );
       expect(ed?.startsAt).toBe(Date.parse('2026-11-14T08:00:00+05:30'));
@@ -115,42 +119,39 @@ describe('content mappers (v2)', () => {
 
     it('renders the same labels whatever the runtime time zone is', () => {
       const runtimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const ed = toDevfestEdition(edition2025.edition, AFTER_2025);
+      const ed = toEventInfo(devfest2025.event, AFTER_2025);
       expect(`${ed?.weekday} ${ed?.dateLabel} ${ed?.startLabel} ${ed?.zoneLabel}`)
         .withContext(`runtime zone ${runtimeZone}`)
         .toBe('Sunday 16 Nov 8 AM IST');
-      const schedule = toScheduleItems(edition2025.sessions, edition2025.edition.tracks, 'Asia/Kolkata');
+      const schedule = toScheduleItems(devfest2025.sessions, devfest2025.event.tracks, 'Asia/Kolkata');
       expect(schedule[0].start).withContext(`runtime zone ${runtimeZone}`).toBe('08:00 AM');
       expect(schedule[1].start).toBe('10:00 AM');
     });
 
-    it('follows the edition time zone rather than a fixed offset', () => {
-      const ed = toDevfestEdition(
-        { ...edition2026.edition, timeZone: 'America/New_York' },
-        BEFORE_2026
-      );
+    it('follows the event time zone rather than a fixed offset', () => {
+      const ed = toEventInfo({ ...devfest2026.event, timeZone: 'America/New_York' }, BEFORE_2026);
       expect(ed?.dateLabel).toBe('13 Nov');
       expect(ed?.weekday).toBe('Friday');
       expect(ed?.startLabel).toBe('9:30 PM');
     });
 
     it('falls back to the default zone for an invalid time zone', () => {
-      const ed = toDevfestEdition({ ...edition2026.edition, timeZone: 'Mars/Olympus' }, BEFORE_2026);
+      const ed = toEventInfo({ ...devfest2026.event, timeZone: 'Mars/Olympus' }, BEFORE_2026);
       expect(ed?.startLabel).toBe('8 AM');
     });
 
     it('opens registration only when the section is on, a url exists and the window is open', () => {
-      const base = edition2026.edition;
+      const base = devfest2026.event;
       const open = {
         ...base,
         sections: { ...base.sections, registration: true },
         registration: { url: 'https://example.com/t', closesAt: '2026-11-12T14:30:00.000Z' },
       };
-      expect(toDevfestEdition(base, BEFORE_2026)?.registrationOpen).toBeFalse();
-      expect(toDevfestEdition(open, BEFORE_2026)?.registrationOpen).toBeTrue();
-      expect(toDevfestEdition(open, Date.parse('2026-11-13T00:00:00Z'))?.registrationOpen).toBeFalse();
+      expect(toEventInfo(base, BEFORE_2026)?.registrationOpen).toBeFalse();
+      expect(toEventInfo(open, BEFORE_2026)?.registrationOpen).toBeTrue();
+      expect(toEventInfo(open, Date.parse('2026-11-13T00:00:00Z'))?.registrationOpen).toBeFalse();
       expect(
-        toDevfestEdition(
+        toEventInfo(
           { ...open, registration: { ...open.registration, opensAt: '2026-11-01T00:00:00Z' } },
           BEFORE_2026
         )?.registrationOpen
@@ -158,7 +159,7 @@ describe('content mappers (v2)', () => {
     });
 
     it('lists the calls that have a form link, with tickets first, until the event starts', () => {
-      const base = edition2026.edition;
+      const base = devfest2026.event;
       const withCalls = {
         ...base,
         sections: { ...base.sections, registration: true },
@@ -169,19 +170,26 @@ describe('content mappers (v2)', () => {
           partners: { open: true },
         },
       };
-      const calls = toDevfestEdition(withCalls, BEFORE_2026)?.calls ?? [];
+      const calls = toEventInfo(withCalls, BEFORE_2026)?.calls ?? [];
       expect(calls.map((call) => [call.key, call.open])).toEqual([
         ['tickets', true],
         ['speakers', true],
         ['sponsors', false],
       ]);
-      expect(toDevfestEdition(base, BEFORE_2026)?.calls).toEqual([]);
-      expect(toDevfestEdition(withCalls, Date.parse('2026-11-15T00:00:00Z'))?.calls).toEqual([]);
+      expect(toEventInfo(base, BEFORE_2026)?.calls).toEqual([]);
+      expect(toEventInfo(withCalls, Date.parse('2026-11-15T00:00:00Z'))?.calls).toEqual([]);
+    });
+
+    it('shows an online event as online', () => {
+      const ed = toEventInfo(meetup.event, BEFORE_2026);
+      expect(ed).toEqual(
+        jasmine.objectContaining({ online: true, venue: 'Online', typeLabel: 'Meetup', tagline: 'Dart, widgets and pizza' })
+      );
     });
   });
 
   describe('DevFest 2026 (real data, lineup off)', () => {
-    const view = toDevfestView(home, edition2026, BEFORE_2026);
+    const view = toEventPageView(site, devfest2026, BEFORE_2026);
 
     it('hides schedule, speakers and sponsors', () => {
       expect(view.sections.schedule).toBeFalse();
@@ -189,6 +197,7 @@ describe('content mappers (v2)', () => {
       expect(view.speakers).toEqual([]);
       expect(view.sponsors).toEqual([]);
       expect(view.pending).toEqual({ schedule: false, speakers: false });
+      expect(view.isFeatured).toBeTrue();
     });
 
     it('shows partners, FAQs, perks, notes and the venue map', () => {
@@ -197,12 +206,12 @@ describe('content mappers (v2)', () => {
       expect(view.perks.length).toBeGreaterThan(0);
       expect(view.notes.length).toBeGreaterThan(0);
       expect(view.venueEmbedUrl).toMatch(/^https:\/\/www\.google\.com\/maps\/embed\?pb=/);
-      expect(view.edition?.registrationOpen).toBeFalse();
+      expect(view.event?.registrationOpen).toBeFalse();
     });
   });
 
   describe('DevFest 2025 (real data, full lineup)', () => {
-    const view = toDevfestView(home, edition2025, AFTER_2025);
+    const view = toEventPageView(site, devfest2025, AFTER_2025);
 
     it('maps the schedule with tracks and speakers', () => {
       expect(view.schedule.length).toBe(12);
@@ -222,6 +231,7 @@ describe('content mappers (v2)', () => {
       expect(firstTalk.track).toEqual({ label: 'Cloud', bg: '#C3ECF6', fg: '#063A46' });
       expect(view.recap.firstStart).toBe('8 AM');
       expect(view.recap.venue).toBe('Royal Sarovar Portico');
+      expect(view.recap.year).toBe('2025');
     });
 
     it('maps speakers with their session', () => {
@@ -247,6 +257,63 @@ describe('content mappers (v2)', () => {
         'Stellar',
         'Cyber Help India',
       ]);
+    });
+
+    it('is a past event with per-session calendar links', () => {
+      expect(view.isFeatured).toBeFalse();
+      expect(view.event?.isPast).toBeTrue();
+      expect(view.schedule[1].startsAt).toBe(Date.parse('2025-11-16T04:30:00Z'));
+      expect(view.schedule[1].calendarUrl).toContain('dates=20251116T043000Z%2F20251116T051500Z');
+      expect(view.schedule[1].calendarUrl).toContain('Royal+Sarovar+Portico');
+    });
+
+    it('maps recap stats and links when present', () => {
+      const withRecap = {
+        ...devfest2025,
+        event: {
+          ...devfest2025.event,
+          highlight: '12 sessions on AI, Cloud and Android',
+          recap: { attendees: 1200, sessions: 12, photosUrl: 'https://photos.example.com/a', videoUrl: 'http://insecure' },
+        },
+      };
+      const recap = toEventPageView(site, withRecap, AFTER_2025);
+      expect(recap.highlight).toBe('12 sessions on AI, Cloud and Android');
+      expect(recap.recapStats).toEqual([
+        { value: '1,200', label: 'attendees' },
+        { value: '12', label: 'sessions' },
+      ]);
+      expect(recap.recapLinks).toEqual([{ path: 'https://photos.example.com/a', label: 'Photos' }]);
+    });
+  });
+
+  describe('events without the DevFest parts', () => {
+    it('gives I/O Extended a speakers and agenda page with nothing else', () => {
+      const view = toEventPageView(site, io, BEFORE_IO);
+      expect(view.event).toEqual(jasmine.objectContaining({ typeLabel: 'I/O Extended', isUpcoming: true }));
+      expect(view.schedule.map((s) => [s.title, s.isTalk])).toEqual([
+        ["What's new in Gemini", true],
+        ['Lunch', false],
+        ['Android XR for app developers', true],
+      ]);
+      expect(view.speakers.map((s) => s.name)).toEqual(['Debajit Mallick', 'Riya Sen']);
+      expect([view.sponsors, view.partners, view.faqs, view.perks, view.notes]).toEqual([[], [], [], [], []]);
+      expect(view.event?.registrationOpen).toBeTrue();
+    });
+
+    it('gives speakers without a photo their initials', () => {
+      const view = toEventPageView(site, io, BEFORE_IO);
+      expect(view.speakers.map((s) => [s.initials, !!s.photo.url])).toEqual([
+        ['DM', true],
+        ['RS', false],
+      ]);
+    });
+
+    it('gives a meetup with no parts switched on a plain page', () => {
+      const view = toEventPageView(site, meetup, BEFORE_2026);
+      expect(view.event?.name).toBe('Flutter Meetup');
+      expect([view.schedule, view.speakers, view.sponsors, view.partners, view.faqs]).toEqual([[], [], [], [], []]);
+      expect(view.venueEmbedUrl).toBeNull();
+      expect(view.pending).toEqual({ schedule: false, speakers: false });
     });
   });
 
@@ -304,14 +371,28 @@ describe('content mappers (v2)', () => {
     });
   });
 
-  describe('home bundle (real data)', () => {
-    const view = toHomeView(home, BEFORE_2026);
+  describe('site bundle (real data)', () => {
+    const view = toHomeView(site, BEFORE_2026);
+
+    it('features the event chosen in the admin', () => {
+      expect(view.event?.id).toBe('devfest-2026');
+      expect(view.eventMode).toBeTrue();
+      expect(view.partners.map((p) => p.name)).toContain('Flutterflow Students Community India');
+      expect(view.sponsors).toEqual([]);
+    });
+
+    it('builds the menu from the events marked for it', () => {
+      expect(view.site.eventLinks).toEqual([
+        { path: '/events/devfest-2026', label: 'DevFest 2026' },
+        { path: '/events/io-extended-2026', label: 'I/O Extended' },
+      ]);
+    });
 
     it('maps the site and switches', () => {
-      expect(view.eventMode).toBeTrue();
       expect(view.site.sections.events).toBeFalse();
       expect(view.site.joinUrl).toBe('https://gdg.community.dev/gdg-siliguri/');
       expect(view.events).toEqual([]);
+      expect(view.pastDevfests).toEqual([]);
     });
 
     it('maps socials to local icons in a stable order', () => {
@@ -333,15 +414,74 @@ describe('content mappers (v2)', () => {
     });
 
     it('maps the team by role', () => {
-      const team = toTeam(home);
+      const team = toTeam(site);
       expect(team.length).toBe(19);
       expect(team.find((m) => m.name === 'Debajit Mallick')?.role).toBe('organizer');
       expect(team.some((m) => m.role === 'volunteer')).toBeTrue();
     });
 
-    it('hides past editions when the section is off', () => {
-      expect(toEventsView(home, BEFORE_2026).pastDevfests).toEqual([]);
-      expect(toSiteView(home.site).devfestYear).toBe('2026');
+    it('has no featured event when none is set', () => {
+      const plain = toHomeView({ ...site, featured: null }, BEFORE_2026);
+      expect(plain.event).toBeNull();
+      expect(plain.partners).toEqual([]);
+    });
+
+    it('keeps only https app links', () => {
+      expect(toAppLinks({ android: 'https://play.google.com/x', ios: 'http://apps.apple.com/x' })).toEqual({
+        android: 'https://play.google.com/x',
+      });
+      expect(toAppLinks(undefined)).toEqual({});
+      expect(view.site.appLinks).toEqual({});
+    });
+  });
+
+  describe('events list (real data)', () => {
+    it('lists every event type with a link to its page', () => {
+      const shown = { ...site, site: { ...site.site, sections: { ...site.site.sections, pastEvents: true } } };
+      const view = toEventsView(shown, events, BEFORE_2026);
+      expect(view.events.map((e) => [e.id, e.tag, e.path, e.flagship])).toEqual([
+        ['flutter-meetup-2026-12', 'Meetup', '/events/flutter-meetup-2026-12', false],
+        ['devfest-2026', 'DevFest', '/events/devfest-2026', true],
+        ['io-extended-2026', 'I/O Extended', '/events/io-extended-2026', true],
+        ['devfest-2025', 'DevFest', '/events/devfest-2025', true],
+      ]);
+      expect(view.events[0].where).toBe('Online');
+    });
+
+    it('leaves past events out when they are switched off', () => {
+      const view = toEventsView(site, events, BEFORE_2026);
+      expect(view.showPast).toBeFalse();
+      expect(view.events.map((e) => e.id)).toEqual(['flutter-meetup-2026-12', 'devfest-2026']);
+    });
+
+    it('finds the latest DevFest and the DevFest years', () => {
+      expect(latestDevfest(events.items)?.id).toBe('devfest-2026');
+      expect(devfestYears(events.items)).toEqual([2026, 2025]);
+    });
+
+    it('lists past DevFests with links to their pages', () => {
+      expect(toPastDevfests(events.items, BEFORE_2026, true)).toEqual([
+        { year: '2025', highlight: 'Royal Sarovar Portico', link: '/events/devfest-2025' },
+      ]);
+      expect(toPastDevfests(events.items, BEFORE_2026, false)).toEqual([]);
+    });
+
+    it('keeps registration CTAs only while open', () => {
+      const [row] = toEventRows([
+        card({ registration: { url: 'https://example.com/r', closesAt: '2026-10-30T00:00:00.000Z' } }),
+      ]);
+      expect(isRegistrationOpen(row, BEFORE_2026)).toBeTrue();
+      expect(isRegistrationOpen(row, Date.parse('2026-10-31T00:00:00Z'))).toBeFalse();
+      expect(isRegistrationOpen({ ...row, url: '' }, BEFORE_2026)).toBeFalse();
+    });
+
+    it('only puts event pages in the menu', () => {
+      expect(
+        toSiteView(site.site, [
+          { eventId: 'a', label: 'A', path: '/events/a' },
+          { eventId: 'b', label: 'B', path: 'https://evil.example.com' },
+        ]).eventLinks
+      ).toEqual([{ path: '/events/a', label: 'A' }]);
     });
   });
 
@@ -442,96 +582,23 @@ describe('content mappers (v2)', () => {
       expect(safeMapsEmbedUrl(undefined)).toBeNull();
     });
 
-    it('splits community events by end time', () => {
+    it('splits events by end time', () => {
       const rows = toEventRows([
-        {
-          id: 'past',
-          title: 'Past meetup',
-          startAt: '2026-01-10T04:30:00.000Z',
-          timeZone: 'Asia/Kolkata',
-        },
-        {
+        card({ id: 'past', title: 'Past meetup', startAt: '2026-01-10T04:30:00.000Z', endAt: '2026-01-10T07:30:00.000Z' }),
+        card({
           id: 'next',
-          title: 'Next meetup',
+          type: 'workshop',
+          title: 'Next workshop',
           startAt: '2026-10-25T04:30:00.000Z',
           endAt: '2026-10-27T12:00:00.000Z',
-          timeZone: 'Asia/Kolkata',
           registration: { url: 'https://example.com/r' },
-          tags: ['Workshop'],
-        },
+        }),
       ]);
       const { upcoming, earlier } = splitEventRows(rows, BEFORE_2026);
-      expect(upcoming.map((e) => [e.title, e.day, e.mon, e.tag])).toEqual([
-        ['Next meetup', '25', 'OCT', 'Workshop'],
+      expect(upcoming.map((e) => [e.title, e.day, e.mon, e.tag, e.path])).toEqual([
+        ['Next workshop', '25', 'OCT', 'Workshop', '/events/next'],
       ]);
       expect(earlier.map((e) => e.title)).toEqual(['Past meetup']);
-    });
-  });
-  describe('archive and PR 2 additions', () => {
-    it('marks a past edition as an archive with per-session calendar links', () => {
-      const view = toDevfestView(home, edition2025, AFTER_2025);
-      expect(view.isActive).toBeFalse();
-      expect(view.edition?.isPast).toBeTrue();
-      expect(view.edition?.registrationOpen).toBeFalse();
-      expect(view.schedule[1].startsAt).toBe(Date.parse('2025-11-16T04:30:00Z'));
-      expect(view.schedule[1].calendarUrl).toContain('dates=20251116T043000Z%2F20251116T051500Z');
-      expect(view.schedule[1].calendarUrl).toContain('Royal+Sarovar+Portico');
-      expect(view.site.devfestYear).toBe('2026');
-    });
-
-    it('maps recap stats and links when present', () => {
-      const withRecap = {
-        ...edition2025,
-        edition: {
-          ...edition2025.edition,
-          highlight: '12 sessions on AI, Cloud and Android',
-          recap: { attendees: 1200, sessions: 12, photosUrl: 'https://photos.example.com/a', videoUrl: 'http://insecure' },
-        },
-      };
-      const view = toDevfestView(home, withRecap, AFTER_2025);
-      expect(view.highlight).toBe('12 sessions on AI, Cloud and Android');
-      expect(view.recapStats).toEqual([
-        { value: '1,200', label: 'attendees' },
-        { value: '12', label: 'sessions' },
-      ]);
-      expect(view.recapLinks).toEqual([{ path: 'https://photos.example.com/a', label: 'Photos' }]);
-    });
-
-    it('links past editions to their archive pages', () => {
-      const active = toDevfestEdition(edition2025.edition, AFTER_2025);
-      expect(
-        toPastDevfests(
-          [{ year: 2024, title: 'DevFest Siliguri 2024', banner: { url: '', alt: '' }, startAt: '2024-11-10T03:30:00Z' }],
-          active,
-          true
-        )
-      ).toEqual([
-        { year: '2025', highlight: 'Royal Sarovar Portico', link: '/devfest' },
-        { year: '2024', highlight: '', link: '/devfest/2024' },
-      ]);
-    });
-
-    it('keeps registration CTAs only while open', () => {
-      const [row] = toEventRows([
-        {
-          id: 'e',
-          title: 'Meetup',
-          startAt: '2026-11-01T04:30:00.000Z',
-          timeZone: 'Asia/Kolkata',
-          registration: { url: 'https://example.com/r', closesAt: '2026-10-30T00:00:00.000Z' },
-        },
-      ]);
-      expect(isRegistrationOpen(row, BEFORE_2026)).toBeTrue();
-      expect(isRegistrationOpen(row, Date.parse('2026-10-31T00:00:00Z'))).toBeFalse();
-      expect(isRegistrationOpen({ ...row, url: '' }, BEFORE_2026)).toBeFalse();
-    });
-
-    it('keeps only https app links', () => {
-      expect(toAppLinks({ android: 'https://play.google.com/x', ios: 'http://apps.apple.com/x' })).toEqual({
-        android: 'https://play.google.com/x',
-      });
-      expect(toAppLinks(undefined)).toEqual({});
-      expect(toHomeView(home, BEFORE_2026).site.appLinks).toEqual({});
     });
   });
 });

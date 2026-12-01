@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodeDocument, FsDocument } from '../src/app/services/firestore-rest';
 
@@ -16,11 +16,12 @@ async function readBundle(id: string): Promise<Record<string, unknown>> {
 }
 
 async function main(): Promise<void> {
-  const editions = (await readBundle('editions')) as { items: { year: number }[] };
-  const ids = ['home', 'editions', ...editions.items.map((item) => `edition-${item.year}`)];
+  const events = (await readBundle('events')) as { items: { id: string }[] };
+  const ids = ['site', 'events', ...events.items.map((item) => `event-${item.id}`)];
+  rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   for (const id of ids) {
-    const bundle = id === 'editions' ? editions : await readBundle(id);
+    const bundle = id === 'events' ? events : await readBundle(id);
     writeFileSync(join(outDir, `${id}.json`), `${JSON.stringify(bundle, null, 2)}\n`);
   }
   const entries = ids

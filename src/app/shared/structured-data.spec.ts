@@ -1,21 +1,23 @@
-import edition2025Fixture from '../generated/fixtures/edition-2025.json';
-import homeFixture from '../generated/fixtures/home.json';
-import type { EditionBundle, HomeBundle } from '../services/bundle-types';
+import devfest2025Fixture from '../generated/fixtures/event-devfest-2025.json';
+import meetupFixture from '../generated/fixtures/event-flutter-meetup-2026-12.json';
+import siteFixture from '../generated/fixtures/site.json';
+import type { EventBundle, SiteBundle } from '../services/bundle-types';
 import { toSiteView } from './content';
-import { toDevfestEdition } from './devfest-edition';
+import { toEventInfo } from './event-info';
 import { eventJsonLd, organizationJsonLd } from './structured-data';
 import { isoWithOffset, parseWallTime, zonedDate } from './zoned-date';
 
-const home = homeFixture as unknown as HomeBundle;
-const edition2025 = edition2025Fixture as unknown as EditionBundle;
+const site = siteFixture as unknown as SiteBundle;
+const devfest2025 = devfest2025Fixture as unknown as EventBundle;
+const meetup = meetupFixture as unknown as EventBundle;
 
 describe('structured data', () => {
   it('describes a DevFest as a schema.org Event with zone offsets', () => {
-    const ed = toDevfestEdition(edition2025.edition, Date.parse('2025-12-01T00:00:00Z'));
+    const ed = toEventInfo(devfest2025.event, Date.parse('2025-12-01T00:00:00Z'));
     if (!ed) {
       throw new Error('edition did not map');
     }
-    const ld = eventJsonLd(ed, 'https://gdgsiliguri.com/devfest/2025', 'https://gdgsiliguri.com/', 'https://img/x') as Record<string, any>;
+    const ld = eventJsonLd(ed, 'https://gdgsiliguri.com/events/devfest-2025', 'https://gdgsiliguri.com/', 'https://img/x') as Record<string, any>;
     expect(ld['@type']).toBe('Event');
     expect(ld['startDate']).toBe('2025-11-16T08:00:00+05:30');
     expect(ld['endDate']).toBe('2025-11-16T17:30:00+05:30');
@@ -29,8 +31,15 @@ describe('structured data', () => {
     );
   });
 
+  it('describes an online event with a virtual location', () => {
+    const ed = toEventInfo(meetup.event, Date.parse('2026-10-26T00:00:00Z'));
+    const ld = eventJsonLd(ed!, 'https://gdgsiliguri.com/events/m', '', '') as Record<string, any>;
+    expect(ld['eventAttendanceMode']).toBe('https://schema.org/OnlineEventAttendanceMode');
+    expect(ld['location']).toEqual({ '@type': 'VirtualLocation', url: 'https://gdgsiliguri.com/events/m' });
+  });
+
   it('describes the community as an Organization with sameAs links', () => {
-    const ld = organizationJsonLd(toSiteView(home.site), 'https://gdgsiliguri.com/', 'https://gdgsiliguri.com/logo.png') as Record<string, any>;
+    const ld = organizationJsonLd(toSiteView(site.site), 'https://gdgsiliguri.com/', 'https://gdgsiliguri.com/logo.png') as Record<string, any>;
     expect(ld['@type']).toBe('Organization');
     expect(ld['sameAs']).toContain('https://github.com/Google-Developer-Groups-Siliguri');
     expect(ld['email']).toBe('gdgsiliguri@gmail.com');

@@ -1,5 +1,6 @@
-import type { EditionInfo } from '../services/bundle-types';
-import { CallCard, DevfestEdition } from './view-models';
+import type { EventDoc } from '../services/bundle-types';
+import { eventPath, eventTypeLabel } from './event-types';
+import { CallCard, EventInfo } from './view-models';
 import {
   isoWithOffset,
   titleMonth,
@@ -35,7 +36,7 @@ const CALLS = [
     key: 'speakers',
     lead: 'Call for',
     rest: 'speakers',
-    body: 'Share what you have built or learned on the DevFest stage.',
+    body: 'Share what you have built or learned on stage.',
     icon: 'record_voice_over',
     shape: 'sunny',
   },
@@ -57,12 +58,23 @@ const CALLS = [
   },
 ] as const;
 
-function toCalls(edition: EditionInfo, ticketUrl: string, ticketsOpen: boolean): CallCard[] {
+export type EventInfoSource = Pick<
+  EventDoc,
+  'title' | 'startAt' | 'endAt' | 'timeZone' | 'registration' | 'calls' | 'sections'
+> &
+  Partial<
+    Pick<
+      EventDoc,
+      'id' | 'type' | 'online' | 'venue' | 'summary' | 'tagline' | 'description' | 'techStack' | 'banner'
+    >
+  > & { year?: number };
+
+function toCalls(edition: EventInfoSource, ticketUrl: string, ticketsOpen: boolean): CallCard[] {
   const tickets: CallCard = {
     key: 'tickets',
     lead: 'Register for',
     rest: 'tickets',
-    body: 'Save your seat for a day of talks, codelabs and workshops.',
+    body: 'Save your seat before they run out.',
     icon: 'confirmation_number',
     shape: 'cookie9',
     url: ticketUrl,
@@ -76,6 +88,23 @@ function toCalls(edition: EditionInfo, ticketUrl: string, ticketsOpen: boolean):
   return [tickets, ...calls].filter((call) => /^https:\/\//.test(call.url));
 }
 
+const CALL_VERBS: Record<string, string> = {
+  tickets: 'Attend',
+  speakers: 'speak',
+  sponsors: 'sponsor',
+  partners: 'partner',
+};
+
+export function involvedLine(name: string, calls: Pick<CallCard, 'key'>[]): string {
+  const verbs = calls.map((call) => CALL_VERBS[call.key]).filter(Boolean);
+  if (!verbs.length) return '';
+  const phrase =
+    verbs.length === 1 ? verbs[0] : `${verbs.slice(0, -1).join(', ')} or ${verbs[verbs.length - 1]}`;
+  const sentence = phrase.charAt(0).toUpperCase() + phrase.slice(1);
+  const tail = calls.length > 1 ? 'Each card opens its form.' : 'The card opens its form.';
+  return `${sentence} with ${name}. ${tail}`;
+}
+
 function isBefore(now: number, iso: string | undefined): boolean {
   const at = Date.parse(iso ?? '');
   return Number.isNaN(at) || now < at;
@@ -86,10 +115,7 @@ function isAfter(now: number, iso: string | undefined): boolean {
   return Number.isNaN(at) || now >= at;
 }
 
-export function toDevfestEdition(
-  edition: EditionInfo | null | undefined,
-  now: number
-): DevfestEdition | null {
+export function toEventInfo(edition: EventInfoSource | null | undefined, now: number): EventInfo | null {
   const startsAt = Date.parse(edition?.startAt ?? '');
   if (!edition || Number.isNaN(startsAt)) {
     return null;
@@ -102,8 +128,10 @@ export function toDevfestEdition(
   const start = zonedTime(startsAt, zone);
   const end = zonedTime(endsAt, zone);
   const zoneName = zoneLabel(startsAt, zone);
-  const name = edition.title || `DevFest Siliguri ${year}`;
-  const venue = edition.venue?.name?.trim() ?? '';
+  const name = edition.title || `GDG Siliguri ${year}`;
+  const online = !!edition.online;
+  const venue = edition.venue?.name?.trim() || (online ? 'Online' : '');
+  const id = edition.id ?? '';
   const ticketUrl = edition.registration?.url ?? '';
   const isUpcoming = startsAt > now;
   const registrationOpen =
@@ -113,6 +141,11 @@ export function toDevfestEdition(
     isAfter(now, edition.registration?.opensAt) &&
     isBefore(now, edition.registration?.closesAt);
   return {
+    id,
+    type: edition.type ?? 'devfest',
+    typeLabel: eventTypeLabel(edition.type ?? 'devfest'),
+    path: id ? eventPath(id) : '/events',
+    online,
     name,
     year: String(edition.year || year),
     startsAt,
@@ -135,7 +168,8 @@ export function toDevfestEdition(
     venue,
     mapsUrl: edition.venue?.mapsUrl ?? '',
     summary: edition.summary ?? '',
-    theme: edition.theme ?? '',
+    tagline: edition.tagline ?? '',
+    description: edition.description ?? '',
     stack: edition.techStack ?? [],
     calendarUrl: calendarLink(name, startsAt, endsAt, venue),
     bannerUrl: edition.banner?.url ?? '',

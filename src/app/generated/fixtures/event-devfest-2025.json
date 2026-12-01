@@ -1,17 +1,17 @@
 {
-  "schemaVersion": 2,
-  "generatedAt": "2026-10-26T06:23:34.438Z",
+  "schemaVersion": 3,
+  "generatedAt": "2026-11-28T13:33:06.338Z",
   "sourceVersions": {
-    "edition-2025": 1,
-    "edition-2025-faqs": 1,
-    "edition-2025-partners": 1,
-    "edition-2025-sessions": 1,
-    "edition-2025-speakers": 1,
-    "edition-2025-sponsors": 1,
+    "event-devfest-2025": 1,
+    "event-devfest-2025--faqs": 1,
+    "event-devfest-2025--partners": 1,
+    "event-devfest-2025--sessions": 1,
+    "event-devfest-2025--speakers": 1,
+    "event-devfest-2025--sponsors": 1,
     "modules": 1
   },
-  "edition": {
-    "year": 2025,
+  "event": {
+    "type": "devfest",
     "title": "DevFest Siliguri 2025",
     "summary": "Whether you're passionate about finding new opportunities, elevating your knowledge on the latest Google developer tools, or exploring how to use Google technologies to generate social and economic impact, DevFest offers an amazing platform for developers to connect locally, learn, and build on Google's tools.",
     "timeZone": "Asia/Kolkata",
@@ -80,7 +80,8 @@
       "perks": false,
       "notes": false,
       "registration": false
-    }
+    },
+    "id": "devfest-2025"
   },
   "sessions": [
     {
@@ -665,5 +666,5 @@
   ],
   "showcase": [],
   "modules": [],
-  "id": "edition-2025"
+  "id": "event-devfest-2025"
 }

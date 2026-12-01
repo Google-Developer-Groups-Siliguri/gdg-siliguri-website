@@ -31,6 +31,36 @@
   status = 200
   force = true
 
+[[redirects]]
+  from = "/devfest/schedule"
+  to = "/devfest"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/devfest/tickets"
+  to = "/devfest"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/devfest/team"
+  to = "/team"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/devfest/contact"
+  to = "/about"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/devfest/:year"
+  to = "/events/devfest-:year"
+  status = 301
+  force = true
+
 # Redirect rules for Angular routing with prerendered content
 [[redirects]]
   from = "/*"

@@ -20,26 +20,20 @@ export interface NavItem {
 }
 
 export function navItems(
-  devfestYear: string,
   sections?: SiteSections,
+  eventLinks: NavItem[] = [],
   pages: NavItem[] = []
 ): NavItem[] {
   const shown = (key: keyof SiteSections) => sections?.[key] ?? true;
-  return [
-    { path: '/', label: 'Home', visible: true },
-    {
-      path: '/devfest',
-      label: devfestYear ? `DevFest ${devfestYear}` : 'DevFest',
-      visible: true,
-    },
-    { path: '/events', label: 'Events', visible: shown('events') || shown('pastEditions') },
+  const fixed = [
+    { path: '/events', label: 'Events', visible: shown('events') || shown('pastEvents') },
     { path: '/blogs', label: 'Blogs', visible: shown('blogs') },
     { path: '/team', label: 'Crew', visible: shown('team') },
     { path: '/about', label: 'About', visible: true },
   ]
     .filter((item) => item.visible)
-    .map(({ path, label }) => ({ path, label }))
-    .concat(pages);
+    .map(({ path, label }) => ({ path, label }));
+  return [{ path: '/', label: 'Home' }, ...eventLinks, ...fixed, ...pages];
 }
 
 const TINT_SCROLL_RANGE = 80;

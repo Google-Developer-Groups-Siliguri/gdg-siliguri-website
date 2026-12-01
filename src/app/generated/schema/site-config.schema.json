@@ -1,13 +1,13 @@
 {
-  "$id": "https://gdgsiliguri.com/schema/v2/site-config.schema.json",
+  "$id": "https://gdgsiliguri.com/schema/v3/site-config.schema.json",
   "title": "SiteConfig",
-  "x-schema-version": 2,
+  "x-schema-version": 3,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "schemaVersion": {
       "type": "number",
-      "const": 2
+      "const": 3
     },
     "name": {
       "type": "string",
@@ -78,10 +78,9 @@
       },
       "additionalProperties": false
     },
-    "activeEdition": {
-      "type": "integer",
-      "minimum": 2000,
-      "maximum": 2100
+    "featuredEventId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
     },
     "eventMode": {
       "type": "string",
@@ -104,7 +103,7 @@
         "faqs": false,
         "blogs": false,
         "showcase": false,
-        "pastEditions": false
+        "pastEvents": false
       },
       "type": "object",
       "properties": {
@@ -126,7 +125,7 @@
         "showcase": {
           "type": "boolean"
         },
-        "pastEditions": {
+        "pastEvents": {
           "type": "boolean"
         }
       },
@@ -137,7 +136,7 @@
         "faqs",
         "blogs",
         "showcase",
-        "pastEditions"
+        "pastEvents"
       ],
       "additionalProperties": false
     },
@@ -154,7 +153,6 @@
     "email",
     "joinUrl",
     "links",
-    "activeEdition",
     "eventMode",
     "sections"
   ],

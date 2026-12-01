@@ -4,10 +4,12 @@ import { SeoService } from 'src/app/services/seo.service';
 import { eventJsonLd } from 'src/app/shared/structured-data';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MarkdownComponent } from 'src/app/components/markdown.component';
 import { ModuleSectionComponent } from 'src/app/components/modules/module-section.component';
 import { injectMinuteClock } from 'src/app/motion/minute-clock';
-import { ScheduleItem } from 'src/app/shared/view-models';
-import { DevfestCallsComponent } from 'src/app/components/site/devfest-calls.component';
+import { EventPageView, ScheduleItem } from 'src/app/shared/view-models';
+import { map } from 'rxjs';
+import { EventCallsComponent } from 'src/app/components/site/event-calls.component';
 import { FaqAccordionComponent } from 'src/app/components/site/faq-accordion.component';
 import { PartnerMarqueeComponent } from 'src/app/components/site/partner-marquee.component';
 import { PersonLinksComponent } from 'src/app/components/site/person-links.component';
@@ -16,7 +18,7 @@ import { ParallaxDirective } from 'src/app/motion/parallax.directive';
 import { RevealDirective } from 'src/app/motion/reveal.directive';
 import { ScrollWeightDirective } from 'src/app/motion/scroll-weight.directive';
 import { ShapeLoaderDirective } from 'src/app/motion/shape-loader.directive';
-import { SiteContentService } from 'src/app/services/site-content.service';
+import { involvedLine } from 'src/app/shared/event-info';
 import { safeMapsEmbedUrl } from 'src/app/shared/content';
 import { ik, srcset } from 'src/app/shared/image';
 
@@ -25,10 +27,11 @@ const LOGO_SIZES: Partial<Record<string, number>> = { platinum: 112, gold: 88 };
 const DEFAULT_LOGO_SIZE = 64;
 
 @Component({
-  selector: 'app-devfest',
+  selector: 'app-event-page',
   imports: [
-    DevfestCallsComponent,
+    EventCallsComponent,
     FaqAccordionComponent,
+    MarkdownComponent,
     ModuleSectionComponent,
     ParallaxDirective,
     PartnerMarqueeComponent,
@@ -41,7 +44,7 @@ const DEFAULT_LOGO_SIZE = 64;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="flex flex-col gap-[clamp(72px,10vw,136px)] pb-10">
-      @if (edition(); as ed) {
+      @if (event(); as ed) {
         <section
           class="wrap flex flex-wrap items-center gap-[clamp(32px,5vw,56px)] pt-[clamp(40px,7vw,88px)]"
         >
@@ -55,15 +58,24 @@ const DEFAULT_LOGO_SIZE = 64;
                   class="h-2 w-2 rounded bg-current [animation:pulse_1.6s_ease-in-out_infinite]"
                 ></span>
               }
-              DEVFEST {{ ed.year }} · {{ ed.weekday.slice(0, 3).toUpperCase() }} {{ ed.day }}
+              {{ ed.typeLabel.toUpperCase() }} {{ ed.year }} · {{ ed.weekday.slice(0, 3).toUpperCase() }} {{ ed.day }}
               {{ ed.month.toUpperCase() }} · {{ ed.startLabel }} {{ ed.zoneLabel }}
             </div>
             <h1
               appScrollWeight
               appReveal="1"
-              class="m-0 font-urbanist text-[clamp(72px,13vw,184px)] font-extralight leading-[.82] tracking-[-.06em]"
+              class="m-0 font-urbanist font-extralight leading-[.82] tracking-[-.06em]"
+              [class]="
+                ed.type === 'devfest'
+                  ? 'text-[clamp(72px,13vw,184px)]'
+                  : 'text-[clamp(44px,6.5vw,96px)] leading-[.92]'
+              "
             >
-              Dev<b class="font-black text-pri">Fest</b><br />Siliguri
+              @if (ed.type === 'devfest') {
+                Dev<b class="font-black text-pri">Fest</b><br />Siliguri
+              } @else {
+                {{ titleParts().lead }} <b class="font-black text-pri">{{ titleParts().accent }}</b>
+              }
             </h1>
             @if (ed.isUpcoming) {
               <p class="sr-only" aria-live="polite">{{ countdownText() }}</p>
@@ -205,23 +217,23 @@ const DEFAULT_LOGO_SIZE = 64;
                 ed.venue || 'Venue to be announced'
               }}</b>
               <span class="font-manrope text-[13px] font-medium text-on-srf-v"
-                >Siliguri · {{ ed.hoursLabel }}</span
+                >{{ ed.online ? '' : 'Siliguri · ' }}{{ ed.hoursLabel }}</span
               >
             </a>
           </div>
         </section>
 
-        @if (ed.theme || ed.summary || ed.stack.length || lineupNotice()) {
+        @if (ed.tagline || ed.summary || ed.description || ed.stack.length || lineupNotice()) {
           <section class="wrap flex flex-wrap gap-3">
-            @if (ed.theme || ed.summary || ed.stack.length) {
+            @if (ed.tagline || ed.summary || ed.description || ed.stack.length) {
               <div
                 appReveal="0"
                 class="box-border flex min-w-0 flex-[2_1_520px] flex-col gap-[22px] rounded-[56px_14px_56px_56px] bg-srf-2 p-[clamp(28px,4vw,48px)]"
               >
                 <span class="font-manrope text-xs font-bold tracking-[.14em] text-pri">{{
-                  ed.theme ? "THIS YEAR'S THEME" : 'ABOUT DEVFEST ' + ed.year
+                  ed.tagline && ed.type === 'devfest' ? "THIS YEAR'S THEME" : 'ABOUT ' + ed.name.toUpperCase()
                 }}</span>
-                @if (ed.theme) {
+                @if (ed.tagline) {
                   <h2
                     class="m-0 font-urbanist text-[clamp(32px,4vw,56px)] font-light leading-[.95] tracking-[-.035em]"
                   >
@@ -231,10 +243,16 @@ const DEFAULT_LOGO_SIZE = 64;
                 @if (ed.summary) {
                   <p
                     class="m-0 font-manrope leading-[1.6]"
-                    [class]="ed.theme ? 'text-[15px] text-on-srf-v' : 'text-[clamp(17px,1.6vw,20px)]'"
+                    [class]="ed.tagline ? 'text-[15px] text-on-srf-v' : 'text-[clamp(17px,1.6vw,20px)]'"
                   >
                     {{ ed.summary }}
                   </p>
+                }
+                @if (ed.description) {
+                  <app-markdown
+                    class="font-manrope text-[15px] leading-[1.6] text-on-srf-v"
+                    [source]="ed.description"
+                  />
                 }
                 @if (ed.stack.length) {
                   <div class="flex flex-wrap gap-1.5">
@@ -269,7 +287,7 @@ const DEFAULT_LOGO_SIZE = 64;
         }
       }
 
-      @if (edition()?.calls?.length) {
+      @if (event()?.calls?.length) {
         <section id="get-involved" class="wrap flex flex-col gap-8">
           <div class="flex flex-wrap items-end justify-between gap-4">
             <h2
@@ -282,11 +300,10 @@ const DEFAULT_LOGO_SIZE = 64;
               appReveal="1"
               class="m-0 max-w-[420px] font-manrope text-[15px] leading-[1.6] text-on-srf-v"
             >
-              Attend, speak, sponsor or partner with DevFest {{ edition()?.year }}. Each card opens
-              its form.
+              {{ involvedLine() }}
             </p>
           </div>
-          <app-devfest-calls [calls]="edition()?.calls ?? []" />
+          <app-event-calls [calls]="event()?.calls ?? []" />
         </section>
       }
 
@@ -310,16 +327,24 @@ const DEFAULT_LOGO_SIZE = 64;
                   class="relative aspect-square w-full overflow-hidden bg-black/[.08]"
                   [style.clip-path]="'var(--s-' + p.shape + ')'"
                 >
-                  <img
-                    [src]="ik(p.photo.url, { w: 540, h: 540, fit: 'face' })"
-                    [attr.srcset]="srcset(p.photo.url, [270, 540], { fit: 'face', aspect: 1 }) || null"
-                    sizes="270px"
-                    [alt]="p.photo.alt"
-                    [attr.width]="p.photo.width ?? null"
-                    [attr.height]="p.photo.height ?? null"
-                    loading="lazy"
-                    class="t-zoom absolute inset-0 h-full w-full object-cover group-hover:[scale:1.08]"
-                  />
+                  @if (p.photo.url) {
+                    <img
+                      [src]="ik(p.photo.url, { w: 540, h: 540, fit: 'face' })"
+                      [attr.srcset]="srcset(p.photo.url, [270, 540], { fit: 'face', aspect: 1 }) || null"
+                      sizes="270px"
+                      [alt]="p.photo.alt"
+                      [attr.width]="p.photo.width ?? null"
+                      [attr.height]="p.photo.height ?? null"
+                      loading="lazy"
+                      class="t-zoom absolute inset-0 h-full w-full object-cover group-hover:[scale:1.08]"
+                    />
+                  } @else {
+                    <span
+                      class="absolute inset-0 grid place-items-center font-urbanist text-[clamp(64px,8vw,96px)] font-black tracking-[-.04em] opacity-60"
+                      aria-hidden="true"
+                      >{{ p.initials }}</span
+                    >
+                  }
                 </div>
                 <div class="flex flex-col gap-2.5 px-3">
                   <div
@@ -444,7 +469,7 @@ const DEFAULT_LOGO_SIZE = 64;
                         }
                       </div>
                     </div>
-                    @if (slot.calendarUrl && edition()?.isUpcoming) {
+                    @if (slot.calendarUrl && event()?.isUpcoming) {
                       <a
                         [href]="slot.calendarUrl"
                         target="_blank"
@@ -592,12 +617,12 @@ const DEFAULT_LOGO_SIZE = 64;
             >
               Getting <b class="font-extrabold">there</b>
             </h2>
-            @if (edition()?.venue; as venue) {
+            @if (event()?.venue; as venue) {
               <p appReveal="1" class="m-0 font-manrope text-[15px] leading-[1.6] text-on-srf-v">
                 {{ venue }}
               </p>
             }
-            @if (edition()?.mapsUrl; as mapsUrl) {
+            @if (event()?.mapsUrl; as mapsUrl) {
               <a
                 appReveal="2"
                 [href]="mapsUrl"
@@ -611,7 +636,7 @@ const DEFAULT_LOGO_SIZE = 64;
           <iframe
             appReveal="1"
             [src]="embed"
-            [title]="'Map of ' + (edition()?.venue || 'the venue')"
+            [title]="'Map of ' + (event()?.venue || 'the venue')"
             loading="lazy"
             referrerpolicy="no-referrer-when-downgrade"
             allowfullscreen
@@ -638,28 +663,33 @@ const DEFAULT_LOGO_SIZE = 64;
     </main>
   `,
 })
-export class DevfestComponent {
+export class EventPageComponent {
   private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly ik = ik;
   protected readonly srcset = srcset;
 
-  private readonly year = Number(inject(ActivatedRoute).snapshot.paramMap.get('year')) || undefined;
-  private readonly view = toSignal(inject(SiteContentService).devfest(this.year));
+  private readonly view = toSignal(
+    inject(ActivatedRoute).data.pipe(map((data) => data['data'] as EventPageView))
+  );
   private readonly now = injectMinuteClock();
 
-  protected readonly countdown = injectCountdown(() => this.edition()?.startsAt ?? 0);
+  protected readonly countdown = injectCountdown(() => this.event()?.startsAt ?? 0);
   protected readonly countdownText = computed(() =>
-    countdownLabel(this.edition()?.startsAt ?? 0, this.now() || Date.now())
+    countdownLabel(this.event()?.startsAt ?? 0, this.now() || Date.now())
   );
   protected readonly hms = computed(() => [
     { label: 'h', value: this.countdown().hours },
     { label: 'm', value: this.countdown().minutes },
   ]);
 
-  protected readonly edition = computed(() => this.view()?.edition ?? null);
+  protected readonly event = computed(() => this.view()?.event ?? null);
+  protected readonly titleParts = computed(() => {
+    const words = (this.event()?.name ?? '').split(' ');
+    return { lead: words.slice(0, -1).join(' '), accent: words.at(-1) ?? '' };
+  });
   protected readonly themeParts = computed(() => {
-    const theme = this.edition()?.theme ?? '';
+    const theme = this.event()?.tagline ?? '';
     const split = theme.indexOf(':');
     return split < 0
       ? { lead: '', rest: theme }
@@ -667,7 +697,7 @@ export class DevfestComponent {
   });
   protected readonly lineupNotice = computed(() => {
     const pending = this.view()?.pending;
-    if (!this.edition()?.isUpcoming || !pending) {
+    if (!this.event()?.isUpcoming || !pending) {
       return '';
     }
     if (pending.schedule && pending.speakers) {
@@ -700,11 +730,11 @@ export class DevfestComponent {
   );
   protected readonly scheduleIntro = computed(() => {
     const r = this.recap();
-    const verb = this.edition()?.isUpcoming ? 'runs' : 'ran';
+    const verb = this.event()?.isUpcoming ? 'runs' : 'ran';
     const where = r.venue ? ` at ${r.venue}` : '';
-    const zone = this.edition()?.zoneLabel;
+    const zone = this.event()?.zoneLabel;
     const times = zone ? ` All times ${zone}.` : '';
-    return `How DevFest ${r.year} ${verb} on ${r.dateLabel}${where}, from ${r.firstTitle} at ${r.firstStart} to the ${r.lastTitle} at ${r.lastStart}.${times}`;
+    return `How ${this.event()?.name ?? 'the event'} ${verb} on ${r.dateLabel}${where}, from ${r.firstTitle} at ${r.firstStart} to the ${r.lastTitle} at ${r.lastStart}.${times}`;
   });
   protected readonly speakers = computed(() => this.view()?.speakers ?? []);
   protected readonly perks = computed(() => this.view()?.perks ?? []);
@@ -714,6 +744,9 @@ export class DevfestComponent {
   protected readonly partners = computed(() => this.view()?.partners ?? []);
   protected readonly modules = computed(() => this.view()?.modules ?? []);
   protected readonly highlight = computed(() => this.view()?.highlight ?? '');
+  protected readonly involvedLine = computed(() =>
+    involvedLine(this.event()?.name ?? '', this.event()?.calls ?? [])
+  );
   protected readonly recapStats = computed(() => this.view()?.recapStats ?? []);
   protected readonly recapLinks = computed(() => this.view()?.recapLinks ?? []);
   protected readonly venueEmbed = computed(() => {
@@ -724,7 +757,7 @@ export class DevfestComponent {
   protected isLive(slot: ScheduleItem): boolean {
     const now = this.now();
     return (
-      !!now && !!this.view()?.isActive && slot.startsAt > 0 && now >= slot.startsAt && now < slot.endsAt
+      !!now && !!this.view()?.isFeatured && slot.startsAt > 0 && now >= slot.startsAt && now < slot.endsAt
     );
   }
 
@@ -735,17 +768,16 @@ export class DevfestComponent {
   constructor() {
     const seo = inject(SeoService);
     effect(() => {
-      const view = this.view();
-      const ed = this.edition();
-      const path = !view || view.isActive ? '/devfest' : `/devfest/${ed?.year ?? this.year}`;
+      const ed = this.event();
+      const path = ed?.path ?? '/events';
       const image = ed?.bannerUrl ? ik(ed.bannerUrl, { w: 1200, h: 630 }) : '';
       seo.update({
-        title: ed?.name ?? 'DevFest Siliguri',
+        title: ed?.name ?? 'GDG Siliguri events',
         description:
           ed?.summary ||
           (ed
             ? `${ed.name} on ${ed.weekday} ${ed.dateLabel} ${ed.year}${ed.venue ? ` at ${ed.venue}` : ''}.`
-            : 'DevFest Siliguri: talks, codelabs and workshops by GDG Siliguri.'),
+            : 'Talks, codelabs and workshops by GDG Siliguri.'),
         path,
         image,
         jsonLd: ed ? eventJsonLd(ed, seo.absoluteUrl(path), seo.absoluteUrl('/'), image) : null,

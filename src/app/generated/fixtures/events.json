@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-11-28T13:33:06.977Z",
+  "sourceVersions": {
+    "event-devfest-2025": 1,
+    "event-devfest-2025--faqs": 1,
+    "event-devfest-2025--partners": 1,
+    "event-devfest-2025--sessions": 1,
+    "event-devfest-2025--speakers": 1,
+    "event-devfest-2025--sponsors": 1,
+    "event-devfest-2026": 1,
+    "event-devfest-2026--faqs": 1,
+    "event-devfest-2026--partners": 1,
+    "event-devfest-2026--sessions": 1,
+    "event-devfest-2026--speakers": 1,
+    "event-devfest-2026--sponsors": 1,
+    "event-flutter-meetup-2026-12": 2,
+    "event-flutter-meetup-2026-12--faqs": 1,
+    "event-flutter-meetup-2026-12--partners": 1,
+    "event-flutter-meetup-2026-12--sessions": 1,
+    "event-flutter-meetup-2026-12--speakers": 1,
+    "event-flutter-meetup-2026-12--sponsors": 1,
+    "event-io-extended-2026": 4,
+    "event-io-extended-2026--faqs": 1,
+    "event-io-extended-2026--partners": 1,
+    "event-io-extended-2026--sessions": 2,
+    "event-io-extended-2026--speakers": 2,
+    "event-io-extended-2026--sponsors": 1
+  },
+  "items": [
+    {
+      "id": "flutter-meetup-2026-12",
+      "type": "meetup",
+      "title": "Flutter Meetup",
+      "tagline": "Dart, widgets and pizza",
+      "timeZone": "Asia/Kolkata",
+      "startAt": "2026-12-13T11:30:00.000Z",
+      "endAt": "2026-12-13T14:00:00.000Z",
+      "online": true,
+      "registration": {
+        "url": "https://gdg.community.dev/gdg-siliguri/"
+      },
+      "speakerCount": 0
+    },
+    {
+      "id": "devfest-2026",
+      "type": "devfest",
+      "title": "DevFest Siliguri 2026",
+      "summary": "Whether you're passionate about finding new opportunities, elevating your knowledge on the latest Google developer tools, or exploring how to use Google technologies to generate social and economic impact, DevFest offers an amazing platform for developers to connect locally, learn, and build on Google's tools.",
+      "timeZone": "Asia/Kolkata",
+      "startAt": "2026-11-14T02:30:00.000Z",
+      "endAt": "2026-11-14T12:00:00.000Z",
+      "banner": {
+        "url": "https://ik.imagekit.io/gdgsiliguri1/Logos%20and%20Banners/devfest2025_banner.png",
+        "alt": "",
+        "variants": {
+          "long": {
+            "url": "https://ik.imagekit.io/gdgsiliguri1/Logos%20and%20Banners/devfest2025_long_banner.png",
+            "alt": ""
+          }
+        }
+      },
+      "venue": {
+        "name": "ITC Fortune Select Siliguri"
+      },
+      "speakerCount": 0
+    },
+    {
+      "id": "io-extended-2026",
+      "type": "io-extended",
+      "title": "Google I/O Extended Siliguri 2026",
+      "tagline": "Everything new from Google I/O, live in Siliguri",
+      "summary": "A day of talks on what Google announced at I/O: Gemini, Android, Flutter, Firebase and the web.",
+      "timeZone": "Asia/Kolkata",
+      "startAt": "2026-07-12T04:30:00.000Z",
+      "endAt": "2026-07-12T11:30:00.000Z",
+      "registration": {
+        "url": "https://gdg.community.dev/gdg-siliguri/"
+      },
+      "venue": {
+        "name": "Siliguri Institute of Technology",
+        "address": "Sukna, Siliguri"
+      },
+      "speakerCount": 2
+    },
+    {
+      "id": "devfest-2025",
+      "type": "devfest",
+      "title": "DevFest Siliguri 2025",
+      "summary": "Whether you're passionate about finding new opportunities, elevating your knowledge on the latest Google developer tools, or exploring how to use Google technologies to generate social and economic impact, DevFest offers an amazing platform for developers to connect locally, learn, and build on Google's tools.",
+      "timeZone": "Asia/Kolkata",
+      "startAt": "2025-11-16T02:30:00.000Z",
+      "endAt": "2025-11-16T12:00:00.000Z",
+      "banner": {
+        "url": "https://ik.imagekit.io/gdgsiliguri1/Logos%20and%20Banners/devfest2025_banner.png",
+        "alt": "",
+        "variants": {
+          "long": {
+            "url": "https://ik.imagekit.io/gdgsiliguri1/Logos%20and%20Banners/devfest2025_long_banner.png",
+            "alt": ""
+          }
+        }
+      },
+      "venue": {
+        "name": "Royal Sarovar Portico",
+        "address": "Sevoke Rd, Ward 42, Siliguri, West Bengal"
+      },
+      "speakerCount": 7
+    }
+  ],
+  "id": "events"
+}
