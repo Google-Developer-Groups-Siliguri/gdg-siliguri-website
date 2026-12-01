@@ -58,6 +58,7 @@ export function toShowcaseCards(items: ShowcaseDoc[]): ShowcaseCard[] {
     video: s.links?.video ?? '',
     images: (s.images ?? []).map((image) => toImage(image, s.title)),
     edition: s.edition ?? null,
+    eventId: s.eventId ?? null,
   }));
 }
 
@@ -152,7 +153,7 @@ export function toModuleView(module: ModuleDoc, sources: ModuleSources): ModuleV
     slot: module.placement?.web?.slot ?? 'none',
     order: module.placement?.web?.order ?? 0,
     path: modulePath(module),
-    edition: module.edition ?? null,
+    eventId: module.eventId ?? null,
     body: module.type === 'richText' && module.source.kind === 'inline' ? module.source.body : '',
     cards: module.type === 'cards' ? toCards(items) : [],
     gallery: module.type === 'gallery' ? toGallery(items) : [],
@@ -166,11 +167,11 @@ export function toModuleViews(
   modules: ModuleDoc[],
   sources: ModuleSources,
   slot: string,
-  edition?: number
+  eventId?: string
 ): ModuleView[] {
   return modules
     .filter((m) => m.placement?.web?.slot === slot)
-    .filter((m) => edition === undefined || m.edition === edition)
+    .filter((m) => eventId === undefined || m.eventId === undefined || m.eventId === eventId)
     .map((m) => toModuleView(m, sources))
     .filter((m): m is ModuleView => !!m)
     .sort((a, b) => a.order - b.order);

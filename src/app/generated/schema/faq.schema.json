@@ -1,7 +1,7 @@
 {
-  "$id": "https://gdgsiliguri.com/schema/v2/faq.schema.json",
+  "$id": "https://gdgsiliguri.com/schema/v3/faq.schema.json",
   "title": "Faq",
-  "x-schema-version": 2,
+  "x-schema-version": 3,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {

@@ -10,7 +10,7 @@ const CALL_RADII = [
 ];
 
 @Component({
-  selector: 'app-devfest-calls',
+  selector: 'app-event-calls',
   imports: [RevealDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
@@ -88,7 +88,7 @@ const CALL_RADII = [
     </div>
   `,
 })
-export class DevfestCallsComponent {
+export class EventCallsComponent {
   readonly calls = input.required<CallCard[]>();
 
   protected radius(index: number): string {

@@ -10,7 +10,8 @@ import type {
   SOCIAL,
   Sponsors,
 } from '../services/legacy-data.service';
-import { calendarLink } from './devfest-edition';
+import { calendarLink } from './event-info';
+import { eventPath } from './event-types';
 import {
   DEFAULT_EMAIL,
   DEFAULT_JOIN_URL,
@@ -18,21 +19,21 @@ import {
   TRACK_COLORS,
   compactTime,
   hostOf,
+  initialsOf,
   safeMapsEmbedUrl,
   splitName,
   toPersonLinks,
   toSiteSections,
 } from './content';
 import {
-  DevfestEdition,
-  DevfestView,
-  EditionSections,
+  EventInfo,
+  EventPageView,
   EventRow,
+  EventSections,
   EventsView,
   FaqView,
   HomeView,
   PartnerView,
-  PastDevfestView,
   Recap,
   ScheduleItem,
   SiteView,
@@ -73,6 +74,7 @@ export interface LegacySponsors {
 }
 
 const LEGACY_TIME_ZONE = 'Asia/Kolkata';
+const LEGACY_EVENT_ID = 'devfest';
 const LEGACY_PLAY_STORE_URL = 'https://play.google.com/store/search?q=GDG%20Siliguri&c=apps';
 const DEFAULT_EVENT_HOURS_MS = 10 * 60 * 60 * 1000;
 
@@ -152,6 +154,7 @@ export function toSpeakerCards(speakers: Members[], schedule: Schedule[]): Speak
     return {
       name: p.name,
       ...splitName(p.name),
+      initials: initialsOf(p.name),
       desc: p.description,
       photo: { url: p.profilePictureURL, alt: p.name },
       track: p.designation,
@@ -249,17 +252,23 @@ export function toSocials(links: SOCIAL[] | undefined): SocialView[] {
 
 export function toEventRows(events: Events[]): EventRow[] {
   return events
-    .map((e) => {
+    .map((e, index) => {
       const at = parseLegacyDate(e.eventDate);
       return {
+        id: `legacy-${index}`,
+        type: 'meetup',
+        typeLabel: 'Meetup',
+        path: '',
         ...legacyDay(at),
         title: e.name,
         where: e.tagline,
         tag: 'Meetup',
         url: e.registrationLink,
+        startsAt: at,
         at,
         closesAt: parseLegacyDate(e.registrationDate),
         cover: e.coverImg ?? '',
+        flagship: false,
       };
     })
     .filter((e) => !Number.isNaN(e.at));
@@ -290,11 +299,11 @@ function to24h(time: string): string {
   return `${String(hours).padStart(2, '0')}:${match[2]}:00`;
 }
 
-export function toDevfestEdition(
+export function toLegacyEventInfo(
   event: EventData | null | undefined,
   schedule: Schedule[],
   now: number
-): DevfestEdition | null {
+): EventInfo | null {
   const startsAt = parseLegacyDate(event?.eventDateTime);
   if (!event || Number.isNaN(startsAt)) {
     return null;
@@ -307,6 +316,11 @@ export function toDevfestEdition(
   const isUpcoming = startsAt > now;
   const endsAt = endOfDay(startsAt, schedule);
   return {
+    id: LEGACY_EVENT_ID,
+    type: 'devfest',
+    typeLabel: 'DevFest',
+    path: eventPath(LEGACY_EVENT_ID),
+    online: false,
     name,
     year,
     startsAt,
@@ -329,7 +343,8 @@ export function toDevfestEdition(
     venue,
     mapsUrl: event.eventVenue?.mapsURL ?? '',
     summary: event.bannerDescription ?? '',
-    theme: event.theme ?? '',
+    tagline: event.theme ?? '',
+    description: '',
     stack: event.techStack ?? [],
     calendarUrl: calendarLink(name, startsAt, endsAt, event.eventVenue?.name ?? ''),
     bannerUrl: event.bannerImages?.large ?? '',
@@ -354,7 +369,9 @@ export function toLegacySiteView(event: LegacyEventData | null | undefined): Sit
     email: event?.communityEmail || DEFAULT_EMAIL,
     socials: toSocials(event?.socialMediaLinks),
     sections: toSiteSections(undefined),
-    devfestYear: Number.isNaN(at) ? '' : legacyDay(at).year,
+    eventLinks: Number.isNaN(at)
+      ? []
+      : [{ path: eventPath(LEGACY_EVENT_ID), label: `DevFest ${legacyDay(at).year}` }],
     pages: [],
     appLinks: { android: LEGACY_PLAY_STORE_URL },
   };
@@ -372,7 +389,7 @@ export interface LegacyHomeSources {
 export function toLegacyHomeView(sources: LegacyHomeSources, now: number): HomeView {
   return {
     site: toLegacySiteView(sources.event),
-    edition: toDevfestEdition(sources.event, [], now),
+    event: toLegacyEventInfo(sources.event, [], now),
     eventMode: sources.event?.eventMode !== false,
     faqs: toFaqs(enabled(sources.gdgFaqs)),
     testimonials: toTestimonials(enabled(sources.feedbacks)),
@@ -394,35 +411,34 @@ export function toLegacyTeam(teams: Toggle<Members> | null | undefined): TeamMem
 export interface LegacyEventsSources {
   event: LegacyEventData | null | undefined;
   events: Toggle<Events> | null | undefined;
-  speakers: Toggle<Members> | null | undefined;
-  schedule: Toggle<Schedule> | null | undefined;
-  pastDevfests: Toggle<PastDevfest> | null | undefined;
 }
 
 export function toLegacyEventsView(sources: LegacyEventsSources, now: number): EventsView {
-  const edition = toDevfestEdition(sources.event, sources.schedule?.data ?? [], now);
-  const speakers = sources.speakers?.data?.length ?? 0;
-  const sessions = sources.schedule?.data?.length ?? 0;
-  const latest: PastDevfestView[] =
-    edition && !edition.isUpcoming
-      ? [
-          {
-            year: edition.year,
-            highlight: edition.venue,
-            note: [speakers && `${speakers} speakers`, sessions && `${sessions} sessions`]
-              .filter(Boolean)
-              .join(' · '),
-          },
-        ]
-      : [];
-  const archive = enabled(sources.pastDevfests).filter(
-    (p) => p.year !== edition?.year && p.year !== undefined
-  );
+  const devfest = toLegacyEventInfo(sources.event, [], now);
+  const flagship: EventRow[] = devfest
+    ? [
+        {
+          id: devfest.id,
+          type: devfest.type,
+          typeLabel: devfest.typeLabel,
+          path: devfest.path,
+          ...legacyDay(devfest.startsAt),
+          title: devfest.name,
+          where: devfest.venue,
+          tag: devfest.typeLabel,
+          url: devfest.ticketUrl,
+          startsAt: devfest.startsAt,
+          at: devfest.endsAt,
+          closesAt: NaN,
+          cover: devfest.bannerUrl,
+          flagship: true,
+        },
+      ]
+    : [];
   return {
     site: toLegacySiteView(sources.event),
-    edition,
-    events: toEventRows(enabled(sources.events)),
-    pastDevfests: [...latest, ...archive].sort((a, b) => Number(b.year) - Number(a.year)),
+    events: [...flagship, ...toEventRows(enabled(sources.events))],
+    showPast: true,
   };
 }
 
@@ -435,12 +451,12 @@ export interface LegacyDevfestSources {
   partners: Toggle<CommunityPartners> | null | undefined;
 }
 
-export function toLegacyDevfestView(sources: LegacyDevfestSources, now: number): DevfestView {
+export function toLegacyEventPageView(sources: LegacyDevfestSources, now: number): EventPageView {
   const { event } = sources;
   const schedule = enabled(sources.schedule);
   const allSpeakers = sources.speakers?.data ?? [];
   const speakers = sources.speakers?.enabled ? toSpeakerCards(allSpeakers, schedule) : [];
-  const sections: EditionSections = {
+  const sections: EventSections = {
     schedule: !!sources.schedule?.enabled,
     speakers: !!sources.speakers?.enabled,
     sponsors: !!sources.sponsors?.enabled,
@@ -452,7 +468,7 @@ export function toLegacyDevfestView(sources: LegacyDevfestSources, now: number):
   };
   return {
     site: toLegacySiteView(event),
-    edition: toDevfestEdition(event, schedule, now),
+    event: toLegacyEventInfo(event, schedule, now),
     sections,
     schedule: toScheduleItems(schedule, allSpeakers, event),
     speakers,
@@ -464,7 +480,7 @@ export function toLegacyDevfestView(sources: LegacyDevfestSources, now: number):
     recap: toRecap(event?.eventDateTime ?? '', event?.eventVenue?.name ?? '', schedule),
     venueEmbedUrl: legacyEmbedUrl(event),
     pending: { schedule: !schedule.length, speakers: !speakers.length },
-    isActive: true,
+    isFeatured: true,
     highlight: '',
     recapStats: [],
     recapLinks: [],

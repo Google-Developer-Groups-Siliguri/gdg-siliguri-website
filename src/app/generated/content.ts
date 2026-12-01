@@ -20,22 +20,33 @@ export interface Blog {
   updatedAt?: string;
 }
 
-export interface BundleEdition {
-  schemaVersion: 2;
+export interface BundleEvent {
+  schemaVersion: 3;
   generatedAt: string;
   sourceVersions: {
     [k: string]: number;
   };
-  edition: {
-    year: number;
+  event: {
+    type:
+      | 'devfest'
+      | 'io-extended'
+      | 'build-with-ai'
+      | 'cloud'
+      | 'meetup'
+      | 'workshop'
+      | 'study-jam'
+      | 'other';
     title: string;
-    theme?: string;
-    summary: string;
+    tagline?: string;
+    summary?: string;
+    description?: string;
     highlight?: string;
     techStack?: string[];
+    tags?: string[];
     timeZone: string;
     startAt: string;
     endAt: string;
+    online?: boolean;
     registration: {
       url?: string;
       opensAt?: string;
@@ -55,7 +66,7 @@ export interface BundleEdition {
         open: boolean;
       };
     };
-    venue: {
+    venue?: {
       name: string;
       address?: string;
       geo?: {
@@ -71,7 +82,7 @@ export interface BundleEdition {
         height?: number;
       };
     };
-    banner: {
+    banner?: {
       url: string;
       alt: string;
       width?: number;
@@ -90,6 +101,12 @@ export interface BundleEdition {
           height?: number;
         };
       };
+    };
+    thumbnail?: {
+      url: string;
+      alt: string;
+      width?: number;
+      height?: number;
     };
     badges?: {
       url: string;
@@ -133,6 +150,12 @@ export interface BundleEdition {
       photosUrl?: string;
       videoUrl?: string;
     };
+    nav?: {
+      show: boolean;
+      label?: string;
+      order: number;
+    };
+    id: string;
   };
   sessions: {
     id: string;
@@ -175,7 +198,7 @@ export interface BundleEdition {
     headline?: string;
     company?: string;
     bio?: string;
-    photo: {
+    photo?: {
       url: string;
       alt: string;
       width?: number;
@@ -274,7 +297,7 @@ export interface BundleEdition {
     title: string;
     subtitle?: string;
     icon?: string;
-    edition?: number;
+    eventId?: string;
     source:
       | {
           kind: 'items';
@@ -300,7 +323,7 @@ export interface BundleEdition {
         order: number;
       };
       web: {
-        slot: 'page' | 'homeSection' | 'devfestSection' | 'none';
+        slot: 'page' | 'homeSection' | 'eventSection' | 'none';
         order: number;
         path?: string;
       };
@@ -345,20 +368,38 @@ export interface BundleEdition {
   }[];
 }
 
-export interface BundleEditions {
-  schemaVersion: 2;
+export interface BundleEvents {
+  schemaVersion: 3;
   generatedAt: string;
   sourceVersions: {
     [k: string]: number;
   };
   items: {
-    year: number;
+    id: string;
+    type:
+      | 'devfest'
+      | 'io-extended'
+      | 'build-with-ai'
+      | 'cloud'
+      | 'meetup'
+      | 'workshop'
+      | 'study-jam'
+      | 'other';
     title: string;
-    theme?: string;
+    tagline?: string;
+    summary?: string;
     highlight?: string;
+    tags?: string[];
+    timeZone: string;
     startAt: string;
     endAt: string;
-    banner: {
+    online?: boolean;
+    registration: {
+      url?: string;
+      opensAt?: string;
+      closesAt?: string;
+    };
+    banner?: {
       url: string;
       alt: string;
       width?: number;
@@ -378,18 +419,28 @@ export interface BundleEditions {
         };
       };
     };
-    venueName: string;
+    thumbnail?: {
+      url: string;
+      alt: string;
+      width?: number;
+      height?: number;
+    };
+    venue?: {
+      name: string;
+      address?: string;
+    };
+    speakerCount: number;
   }[];
 }
 
-export interface BundleHome {
-  schemaVersion: 2;
+export interface BundleSite {
+  schemaVersion: 3;
   generatedAt: string;
   sourceVersions: {
     [k: string]: number;
   };
   site: {
-    schemaVersion: 2;
+    schemaVersion: 3;
     name: string;
     tagline?: string;
     description: string;
@@ -410,7 +461,7 @@ export interface BundleHome {
       android?: string;
       ios?: string;
     };
-    activeEdition: number;
+    featuredEventId?: string;
     eventMode: 'auto' | 'on' | 'off';
     eventModeLeadDays?: number;
     sections: {
@@ -420,53 +471,204 @@ export interface BundleHome {
       faqs: boolean;
       blogs: boolean;
       showcase: boolean;
-      pastEditions: boolean;
+      pastEvents: boolean;
     };
   };
-  edition: {
-    year: number;
-    title: string;
-    theme?: string;
-    summary: string;
-    timeZone: string;
-    startAt: string;
-    endAt: string;
-    registration: {
-      url?: string;
-      opensAt?: string;
-      closesAt?: string;
-    };
-    calls: {
-      speakers?: {
+  nav: {
+    eventId: string;
+    label: string;
+    path: string;
+  }[];
+  featured: {
+    event: {
+      type:
+        | 'devfest'
+        | 'io-extended'
+        | 'build-with-ai'
+        | 'cloud'
+        | 'meetup'
+        | 'workshop'
+        | 'study-jam'
+        | 'other';
+      title: string;
+      tagline?: string;
+      summary?: string;
+      description?: string;
+      highlight?: string;
+      techStack?: string[];
+      tags?: string[];
+      timeZone: string;
+      startAt: string;
+      endAt: string;
+      online?: boolean;
+      registration: {
         url?: string;
-        open: boolean;
+        opensAt?: string;
+        closesAt?: string;
       };
-      sponsors?: {
-        url?: string;
-        open: boolean;
+      calls: {
+        speakers?: {
+          url?: string;
+          open: boolean;
+        };
+        sponsors?: {
+          url?: string;
+          open: boolean;
+        };
+        partners?: {
+          url?: string;
+          open: boolean;
+        };
       };
-      partners?: {
-        url?: string;
-        open: boolean;
+      venue?: {
+        name: string;
+        address?: string;
+        geo?: {
+          lat: number;
+          lng: number;
+        };
+        mapsUrl?: string;
+        embedUrl?: string;
+        image?: {
+          url: string;
+          alt: string;
+          width?: number;
+          height?: number;
+        };
       };
-    };
-    venue: {
-      name: string;
-      address?: string;
-      geo?: {
-        lat: number;
-        lng: number;
+      banner?: {
+        url: string;
+        alt: string;
+        width?: number;
+        height?: number;
+        variants?: {
+          long?: {
+            url: string;
+            alt: string;
+            width?: number;
+            height?: number;
+          };
+          square?: {
+            url: string;
+            alt: string;
+            width?: number;
+            height?: number;
+          };
+        };
       };
-      mapsUrl?: string;
-      embedUrl?: string;
-      image?: {
+      thumbnail?: {
         url: string;
         alt: string;
         width?: number;
         height?: number;
       };
+      badges?: {
+        url: string;
+        alt: string;
+        width?: number;
+        height?: number;
+      }[];
+      perks?: string[];
+      notes?: string[];
+      tracks: {
+        id: string;
+        label: string;
+        color: string;
+        frame?: {
+          url: string;
+          alt: string;
+          width?: number;
+          height?: number;
+        };
+        order: number;
+      }[];
+      speakerFrameDefault?: {
+        url: string;
+        alt: string;
+        width?: number;
+        height?: number;
+      };
+      sections: {
+        schedule: boolean;
+        speakers: boolean;
+        sponsors: boolean;
+        partners: boolean;
+        faqs: boolean;
+        perks: boolean;
+        notes: boolean;
+        registration: boolean;
+      };
+      recap?: {
+        attendees?: number;
+        sessions?: number;
+        photosUrl?: string;
+        videoUrl?: string;
+      };
+      nav?: {
+        show: boolean;
+        label?: string;
+        order: number;
+      };
+      id: string;
     };
-    banner: {
+    sponsors: {
+      id: string;
+      name: string;
+      tier: 'platinum' | 'gold' | 'silver' | 'bronze' | 'community' | 'venue' | 'media';
+      logo: {
+        url: string;
+        alt: string;
+        width?: number;
+        height?: number;
+      };
+      url?: string;
+      order: number;
+    }[];
+    partners: {
+      id: string;
+      name: string;
+      logo: {
+        url: string;
+        alt: string;
+        width?: number;
+        height?: number;
+      };
+      url?: string;
+      order: number;
+    }[];
+    faqs: {
+      id: string;
+      question: string;
+      answer: string;
+      order: number;
+    }[];
+  } | null;
+  events: {
+    id: string;
+    type:
+      | 'devfest'
+      | 'io-extended'
+      | 'build-with-ai'
+      | 'cloud'
+      | 'meetup'
+      | 'workshop'
+      | 'study-jam'
+      | 'other';
+    title: string;
+    tagline?: string;
+    summary?: string;
+    highlight?: string;
+    tags?: string[];
+    timeZone: string;
+    startAt: string;
+    endAt: string;
+    online?: boolean;
+    registration: {
+      url?: string;
+      opensAt?: string;
+      closesAt?: string;
+    };
+    banner?: {
       url: string;
       alt: string;
       width?: number;
@@ -486,65 +688,17 @@ export interface BundleHome {
         };
       };
     };
-    badges?: {
-      url: string;
-      alt: string;
-      width?: number;
-      height?: number;
-    }[];
-    sections: {
-      schedule: boolean;
-      speakers: boolean;
-      sponsors: boolean;
-      partners: boolean;
-      faqs: boolean;
-      perks: boolean;
-      notes: boolean;
-      registration: boolean;
-    };
-    tracks: {
-      id: string;
-      label: string;
-      color: string;
-      frame?: {
-        url: string;
-        alt: string;
-        width?: number;
-        height?: number;
-      };
-      order: number;
-    }[];
-  };
-  sponsors: {
-    id: string;
-    name: string;
-    tier: 'platinum' | 'gold' | 'silver' | 'bronze' | 'community' | 'venue' | 'media';
-    logo: {
+    thumbnail?: {
       url: string;
       alt: string;
       width?: number;
       height?: number;
     };
-    url?: string;
-    order: number;
-  }[];
-  partners: {
-    id: string;
-    name: string;
-    logo: {
-      url: string;
-      alt: string;
-      width?: number;
-      height?: number;
+    venue?: {
+      name: string;
+      address?: string;
     };
-    url?: string;
-    order: number;
-  }[];
-  editionFaqs: {
-    id: string;
-    question: string;
-    answer: string;
-    order: number;
+    speakerCount: number;
   }[];
   faqs: {
     id: string;
@@ -592,59 +746,6 @@ export interface BundleHome {
     editions?: number[];
     active: boolean;
     order: number;
-  }[];
-  events: {
-    id: string;
-    title: string;
-    tagline?: string;
-    description?: string;
-    startAt: string;
-    endAt?: string;
-    timeZone: string;
-    venue?: {
-      name: string;
-      address?: string;
-      geo?: {
-        lat: number;
-        lng: number;
-      };
-      mapsUrl?: string;
-      embedUrl?: string;
-      image?: {
-        url: string;
-        alt: string;
-        width?: number;
-        height?: number;
-      };
-    };
-    online?: boolean;
-    registration?: {
-      url?: string;
-      closesAt?: string;
-    };
-    cover?: {
-      url: string;
-      alt: string;
-      width?: number;
-      height?: number;
-    };
-    thumbnail?: {
-      url: string;
-      alt: string;
-      width?: number;
-      height?: number;
-    };
-    speakers?: {
-      name: string;
-      headline?: string;
-      photo?: {
-        url: string;
-        alt: string;
-        width?: number;
-        height?: number;
-      };
-    }[];
-    tags?: string[];
   }[];
   blogs: {
     id: string;
@@ -715,7 +816,7 @@ export interface BundleHome {
     title: string;
     subtitle?: string;
     icon?: string;
-    edition?: number;
+    eventId?: string;
     source:
       | {
           kind: 'items';
@@ -741,7 +842,7 @@ export interface BundleHome {
         order: number;
       };
       web: {
-        slot: 'page' | 'homeSection' | 'devfestSection' | 'none';
+        slot: 'page' | 'homeSection' | 'eventSection' | 'none';
         order: number;
         path?: string;
       };
@@ -784,98 +885,29 @@ export interface BundleHome {
         }
     )[];
   }[];
-  pastEditions: {
-    year: number;
-    title: string;
-    highlight?: string;
-    banner: {
-      url: string;
-      alt: string;
-      width?: number;
-      height?: number;
-      variants?: {
-        long?: {
-          url: string;
-          alt: string;
-          width?: number;
-          height?: number;
-        };
-        square?: {
-          url: string;
-          alt: string;
-          width?: number;
-          height?: number;
-        };
-      };
-    };
-    startAt: string;
-  }[];
 }
 
-export interface CommunityEvent {
+export interface Event {
+  type:
+    | 'devfest'
+    | 'io-extended'
+    | 'build-with-ai'
+    | 'cloud'
+    | 'meetup'
+    | 'workshop'
+    | 'study-jam'
+    | 'other';
   title: string;
   tagline?: string;
+  summary?: string;
   description?: string;
-  startAt: string;
-  endAt?: string;
-  timeZone: string;
-  venue?: {
-    name: string;
-    address?: string;
-    geo?: {
-      lat: number;
-      lng: number;
-    };
-    mapsUrl?: string;
-    embedUrl?: string;
-    image?: {
-      url: string;
-      alt: string;
-      width?: number;
-      height?: number;
-    };
-  };
-  online?: boolean;
-  registration?: {
-    url?: string;
-    closesAt?: string;
-  };
-  cover?: {
-    url: string;
-    alt: string;
-    width?: number;
-    height?: number;
-  };
-  thumbnail?: {
-    url: string;
-    alt: string;
-    width?: number;
-    height?: number;
-  };
-  speakers?: {
-    name: string;
-    headline?: string;
-    photo?: {
-      url: string;
-      alt: string;
-      width?: number;
-      height?: number;
-    };
-  }[];
-  tags?: string[];
-  updatedAt?: string;
-}
-
-export interface Edition {
-  year: number;
-  title: string;
-  theme?: string;
-  summary: string;
   highlight?: string;
   techStack?: string[];
+  tags?: string[];
   timeZone: string;
   startAt: string;
   endAt: string;
+  online?: boolean;
   registration: {
     url?: string;
     opensAt?: string;
@@ -895,7 +927,7 @@ export interface Edition {
       open: boolean;
     };
   };
-  venue: {
+  venue?: {
     name: string;
     address?: string;
     geo?: {
@@ -911,7 +943,7 @@ export interface Edition {
       height?: number;
     };
   };
-  banner: {
+  banner?: {
     url: string;
     alt: string;
     width?: number;
@@ -930,6 +962,12 @@ export interface Edition {
         height?: number;
       };
     };
+  };
+  thumbnail?: {
+    url: string;
+    alt: string;
+    width?: number;
+    height?: number;
   };
   badges?: {
     url: string;
@@ -972,6 +1010,11 @@ export interface Edition {
     sessions?: number;
     photosUrl?: string;
     videoUrl?: string;
+  };
+  nav?: {
+    show: boolean;
+    label?: string;
+    order: number;
   };
   updatedAt?: string;
 }
@@ -1024,7 +1067,7 @@ export interface Module {
   title: string;
   subtitle?: string;
   icon?: string;
-  edition?: number;
+  eventId?: string;
   source:
     | {
         kind: 'items';
@@ -1050,7 +1093,7 @@ export interface Module {
       order: number;
     };
     web: {
-      slot: 'page' | 'homeSection' | 'devfestSection' | 'none';
+      slot: 'page' | 'homeSection' | 'eventSection' | 'none';
       order: number;
       path?: string;
     };
@@ -1148,7 +1191,7 @@ export interface SiteApp {
   updateMessage?: string;
   storeUrls: {
     android: string;
-    ios: string;
+    ios?: string;
   };
   disabledModules: string[];
   maintenanceMessage?: string;
@@ -1156,7 +1199,7 @@ export interface SiteApp {
 }
 
 export interface SiteConfig {
-  schemaVersion: 2;
+  schemaVersion: 3;
   name: string;
   tagline?: string;
   description: string;
@@ -1177,7 +1220,7 @@ export interface SiteConfig {
     android?: string;
     ios?: string;
   };
-  activeEdition: number;
+  featuredEventId?: string;
   eventMode: 'auto' | 'on' | 'off';
   eventModeLeadDays?: number;
   sections: {
@@ -1187,7 +1230,7 @@ export interface SiteConfig {
     faqs: boolean;
     blogs: boolean;
     showcase: boolean;
-    pastEditions: boolean;
+    pastEvents: boolean;
   };
   updatedAt?: string;
 }
@@ -1197,7 +1240,7 @@ export interface Speaker {
   headline?: string;
   company?: string;
   bio?: string;
-  photo: {
+  photo?: {
     url: string;
     alt: string;
     width?: number;

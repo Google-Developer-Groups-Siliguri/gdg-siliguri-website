@@ -1,7 +1,7 @@
 {
-  "$id": "https://gdgsiliguri.com/schema/v2/speaker.schema.json",
+  "$id": "https://gdgsiliguri.com/schema/v3/speaker.schema.json",
   "title": "Speaker",
-  "x-schema-version": 2,
+  "x-schema-version": 3,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -97,7 +97,6 @@
   },
   "required": [
     "name",
-    "photo",
     "order"
   ],
   "additionalProperties": false

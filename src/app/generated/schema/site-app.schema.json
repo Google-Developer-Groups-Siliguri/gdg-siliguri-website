@@ -1,7 +1,7 @@
 {
-  "$id": "https://gdgsiliguri.com/schema/v2/site-app.schema.json",
+  "$id": "https://gdgsiliguri.com/schema/v3/site-app.schema.json",
   "title": "SiteApp",
-  "x-schema-version": 2,
+  "x-schema-version": 3,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -34,8 +34,7 @@
         }
       },
       "required": [
-        "android",
-        "ios"
+        "android"
       ],
       "additionalProperties": false
     },

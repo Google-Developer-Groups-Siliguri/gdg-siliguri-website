@@ -12,17 +12,15 @@ import { HttpClient } from '@angular/common/http';
 import { concat, EMPTY, from, Observable, of, throwError } from 'rxjs';
 import {
   catchError,
-  distinctUntilChanged,
   filter,
   finalize,
-  map,
   shareReplay,
   switchMap,
   tap,
 } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { loadFixture } from './bundle-fixtures';
-import type { BlogDoc, EditionBundle, EditionsBundle, HomeBundle } from './bundle-types';
+import type { BlogDoc, EventBundle, EventsBundle, SiteBundle } from './bundle-types';
 import { DataLoadFailures } from './data-load-failures';
 import { DocPage, getDoc, listDocs } from './firestore-rest';
 
@@ -44,24 +42,16 @@ export class DataService {
   private firestoreBaseUrl = environment.firestoreBaseUrl;
   private useFixtures = environment.dataSource === 'fixture';
 
-  getHomeBundle(): Observable<HomeBundle> {
-    return this.getBundle<HomeBundle>('bundles/home');
+  getSiteBundle(): Observable<SiteBundle> {
+    return this.getBundle<SiteBundle>('bundles/site');
   }
 
-  getEditionBundle(year: number): Observable<EditionBundle> {
-    return this.getBundle<EditionBundle>(`bundles/edition-${year}`);
+  getEventsBundle(): Observable<EventsBundle> {
+    return this.getBundle<EventsBundle>('bundles/events');
   }
 
-  getEditionsBundle(): Observable<EditionsBundle> {
-    return this.getBundle<EditionsBundle>('bundles/editions');
-  }
-
-  getActiveEdition(): Observable<EditionBundle> {
-    return this.getHomeBundle().pipe(
-      map((home) => home.site.activeEdition),
-      distinctUntilChanged(),
-      switchMap((year) => this.getEditionBundle(year))
-    );
+  getEventBundle(id: string): Observable<EventBundle> {
+    return this.getBundle<EventBundle>(`bundles/event-${id}`);
   }
 
   getBlogsPage(pageToken?: string): Observable<DocPage<Omit<BlogDoc, 'id'>>> {

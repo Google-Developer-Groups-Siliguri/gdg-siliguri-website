@@ -3,7 +3,7 @@
   "title": "Community Projects",
   "subtitle": "Built by DevFest attendees",
   "icon": "rocket_launch",
-  "edition": 2026,
+  "eventId": "devfest-2026",
   "source": { "kind": "showcase", "edition": 2026, "limit": 50 },
   "placement": {
     "app": { "slot": "homeCard", "order": 40 },

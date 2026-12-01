@@ -32,7 +32,7 @@ export class SiteLayoutComponent {
   protected readonly socials = computed(() => this.site()?.socials ?? []);
   protected readonly nav = computed(() => {
     const site = this.site();
-    return navItems(site?.devfestYear ?? '', site?.sections, site?.pages);
+    return navItems(site?.sections, site?.eventLinks, site?.pages);
   });
 
   protected readonly isHome = toSignal(

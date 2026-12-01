@@ -2,7 +2,11 @@ import { Routes } from '@angular/router';
 import { SiteLayoutComponent } from './layout/site-layout.component';
 import { aboutResolver } from './resolvers/about.resolver';
 import { blogsResolver } from './resolvers/blogs.resolver';
-import { devfestResolver, devfestYearResolver } from './resolvers/devfest.resolver';
+import {
+  devfestYearGuard,
+  eventResolver,
+  latestDevfestGuard,
+} from './resolvers/event.resolver';
 import { eventsResolver } from './resolvers/events.resolver';
 import { homeResolver } from './resolvers/home.resolver';
 import { contentPageMatch, modulePageResolver } from './resolvers/module-page.resolver';
@@ -18,12 +22,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/home-page/home-page.component').then((m) => m.HomePageComponent),
         resolve: { data: homeResolver },
-      },
-      {
-        path: 'devfest',
-        loadComponent: () =>
-          import('./pages/devfest/devfest.component').then((m) => m.DevfestComponent),
-        resolve: { data: devfestResolver },
       },
       {
         path: 'events',
@@ -48,15 +46,38 @@ export const routes: Routes = [
           import('./pages/blogs/blogs-page.component').then((m) => m.BlogsPageComponent),
         resolve: { data: blogsResolver },
       },
-      { path: 'devfest/schedule', redirectTo: 'devfest' },
-      { path: 'devfest/tickets', redirectTo: 'devfest' },
+      {
+        path: 'events/:id',
+        loadComponent: () =>
+          import('./pages/event/event-page.component').then((m) => m.EventPageComponent),
+        resolve: { data: eventResolver },
+      },
       { path: 'devfest/team', redirectTo: 'team' },
       { path: 'devfest/contact', redirectTo: 'about' },
       {
-        path: 'devfest/:year',
+        path: 'devfest',
+        pathMatch: 'full',
+        canActivate: [latestDevfestGuard],
         loadComponent: () =>
-          import('./pages/devfest/devfest.component').then((m) => m.DevfestComponent),
-        resolve: { data: devfestYearResolver },
+          import('./pages/events/events-page.component').then((m) => m.EventsPageComponent),
+      },
+      {
+        path: 'devfest/schedule',
+        canActivate: [latestDevfestGuard],
+        loadComponent: () =>
+          import('./pages/events/events-page.component').then((m) => m.EventsPageComponent),
+      },
+      {
+        path: 'devfest/tickets',
+        canActivate: [latestDevfestGuard],
+        loadComponent: () =>
+          import('./pages/events/events-page.component').then((m) => m.EventsPageComponent),
+      },
+      {
+        path: 'devfest/:year',
+        canActivate: [devfestYearGuard],
+        loadComponent: () =>
+          import('./pages/events/events-page.component').then((m) => m.EventsPageComponent),
       },
       {
         path: 'm/:moduleId',

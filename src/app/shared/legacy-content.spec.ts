@@ -1,4 +1,4 @@
-import { toDevfestEdition, toLegacyDevfestView, parseLegacyDate } from './legacy-content';
+import { toLegacyEventInfo, toLegacyEventPageView, parseLegacyDate } from './legacy-content';
 
 const event = {
   bannerDescription: 'DevFest',
@@ -25,7 +25,7 @@ describe('legacy content mappers', () => {
   });
 
   it('maps the legacy event to the same edition view model', () => {
-    const ed = toDevfestEdition(event, schedule, Date.parse('2026-10-26T00:00:00Z'));
+    const ed = toLegacyEventInfo(event, schedule, Date.parse('2026-10-26T00:00:00Z'));
     expect(ed).toEqual(
       jasmine.objectContaining({
         weekday: 'Saturday',
@@ -41,7 +41,7 @@ describe('legacy content mappers', () => {
   });
 
   it('builds session instants for the legacy schedule', () => {
-    const view = toLegacyDevfestView(
+    const view = toLegacyEventPageView(
       {
         event,
         speakers: { enabled: true, data: [] },
