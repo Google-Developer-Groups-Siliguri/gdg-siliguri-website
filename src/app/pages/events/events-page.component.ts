@@ -9,7 +9,8 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { startWith, switchMap } from 'rxjs';
+import { SiteContentService } from 'src/app/services/site-content.service';
 import { RevealDirective } from 'src/app/motion/reveal.directive';
 import { ScrollWeightDirective } from 'src/app/motion/scroll-weight.directive';
 import { SeoService } from 'src/app/services/seo.service';
@@ -216,8 +217,11 @@ export class EventsPageComponent {
   protected readonly filter = signal<Filter>('All');
   protected readonly type = signal(ALL_TYPES);
 
+  private readonly content = inject(SiteContentService);
   private readonly view = toSignal(
-    inject(ActivatedRoute).data.pipe(map((data) => data['data'] as EventsView | undefined))
+    inject(ActivatedRoute).data.pipe(
+      switchMap((data) => this.content.events().pipe(startWith(data['data'] as EventsView)))
+    )
   );
 
   protected readonly joinUrl = computed(() => this.view()?.site.joinUrl || DEFAULT_JOIN_URL);
