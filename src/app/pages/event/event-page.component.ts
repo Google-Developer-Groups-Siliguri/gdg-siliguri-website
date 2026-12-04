@@ -8,7 +8,8 @@ import { MarkdownComponent } from 'src/app/components/markdown.component';
 import { ModuleSectionComponent } from 'src/app/components/modules/module-section.component';
 import { injectMinuteClock } from 'src/app/motion/minute-clock';
 import { EventPageView, ScheduleItem } from 'src/app/shared/view-models';
-import { map } from 'rxjs';
+import { filter, startWith, switchMap } from 'rxjs';
+import { SiteContentService } from 'src/app/services/site-content.service';
 import { EventCallsComponent } from 'src/app/components/site/event-calls.component';
 import { FaqAccordionComponent } from 'src/app/components/site/faq-accordion.component';
 import { PartnerMarqueeComponent } from 'src/app/components/site/partner-marquee.component';
@@ -669,8 +670,17 @@ export class EventPageComponent {
   protected readonly ik = ik;
   protected readonly srcset = srcset;
 
+  private readonly route = inject(ActivatedRoute);
+  private readonly content = inject(SiteContentService);
   private readonly view = toSignal(
-    inject(ActivatedRoute).data.pipe(map((data) => data['data'] as EventPageView))
+    this.route.data.pipe(
+      switchMap((data) =>
+        this.content.event(this.route.snapshot.paramMap.get('id') ?? '').pipe(
+          filter((fresh): fresh is EventPageView => !!fresh),
+          startWith(data['data'] as EventPageView)
+        )
+      )
+    )
   );
   private readonly now = injectMinuteClock();
 
